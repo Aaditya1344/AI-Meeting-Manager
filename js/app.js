@@ -30,9 +30,8 @@ async function initSession() {
         localStorage.setItem('meetflow_user_id', currentUser.id);
         API.setUserId(currentUser.id);
         updateUserUI();
-        if (currentUser.onboarded || currentUser.role === 'admin') {
-          navigateTo('dashboard');
-        } else {
+        navigateTo('dashboard');
+        if (!currentUser.onboarded || !currentUser.designation || !currentUser.department) {
           openOnboardingModal(currentUser);
         }
         return;
@@ -52,15 +51,27 @@ function updateUserUI() {
   if (!currentUser) return;
 
   document.getElementById('user-display-name').innerText = currentUser.name;
-  document.getElementById('user-display-role').innerText = `${currentUser.designation || 'Faculty'} • ${currentUser.department || 'IGDTUW'}`;
+  const roleSubtitle = (currentUser.designation || currentUser.department)
+    ? `${currentUser.designation || '—'} • ${currentUser.department || '—'}`
+    : 'Profile Incomplete — Please update your details';
+  document.getElementById('user-display-role').innerText = roleSubtitle;
   document.getElementById('user-display-email').innerText = currentUser.email;
   document.getElementById('user-avatar').innerText = currentUser.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
 
-  // Admin access check (includes EXCEPTION_EMAIL aadityakumar150906@gmail.com)
-  const isAdmin = currentUser.role === 'admin' || 
-    currentUser.email.toLowerCase() === 'aadityakumar150906@gmail.com' ||
-    currentUser.email.toLowerCase().includes('aditya') || 
-    currentUser.email.toLowerCase().includes('arun');
+  // Show/hide Profile Incomplete Notification Banner
+  const incompleteBanner = document.getElementById('profile-incomplete-banner');
+  const isProfileIncomplete = !currentUser.designation || !currentUser.department || !(currentUser.empId || currentUser.employee_id) || !currentUser.cabin;
+  if (incompleteBanner) {
+    if (isProfileIncomplete) {
+      incompleteBanner.classList.remove('hidden');
+    } else {
+      incompleteBanner.classList.add('hidden');
+    }
+  }
+
+  // Admin access check: ONLY exception email (aadityakumar150906@gmail.com) or users explicitly granted admin role
+  const isAdmin = currentUser.role === 'admin' ||
+    currentUser.email.toLowerCase() === 'aadityakumar150906@gmail.com';
 
   const adminNavGroup = document.getElementById('admin-nav-group');
   if (adminNavGroup) {
@@ -262,7 +273,7 @@ async function renderDashboard() {
       timeGreeting = 'Good evening';
     }
 
-    const userName = currentUser ? currentUser.name : 'Dr. Arvind Kumar';
+    const userName = currentUser ? currentUser.name : 'User';
     const titleEl = document.getElementById('dash-greeting-title');
     if (titleEl) {
       titleEl.innerText = `${timeGreeting}, ${userName}`;
@@ -275,14 +286,85 @@ async function renderDashboard() {
       dateEl.innerText = formattedDate;
     }
 
-    const [meetingsData, aiData] = await Promise.all([
+    const [meetingsData, staffData, momData, timetableData] = await Promise.all([
       API.getMeetings(),
-      API.getAIStats()
+      API.getStaff(),
+      API.getMoMs(),
+      API.getTimetable(currentUser ? currentUser.id : undefined)
     ]);
 
     const meetings = (meetingsData && meetingsData.meetings) ? meetingsData.meetings : [];
+    const staffList = (staffData && staffData.users) ? staffData.users : [];
+    const momList = (momData && momData.moms) ? momData.moms : [];
+    const ttEntries = (timetableData && timetableData.timetable) ? timetableData.timetable : [];
+
+    if (staffList.length > 0) staffDirectoryCache = staffList;
+
+    const todayISO = now.toISOString().split('T')[0];
+    const todayMeetings = meetings.filter(m => m.date === todayISO);
+    const pendingMoms = meetings.filter(m => m.momStatus !== 'Approved & Signed');
+
+    const todayCountEl = document.getElementById('dash-today-count');
+    const todayNextEl = document.getElementById('dash-today-next');
+    if (todayCountEl) todayCountEl.innerText = todayMeetings.length;
+    if (todayNextEl) {
+      todayNextEl.innerText = todayMeetings.length > 0
+        ? `${todayMeetings[0].title} @ ${todayMeetings[0].start_time || '10:00'}`
+        : 'No meetings scheduled today';
+    }
+
     const upcomingEl = document.getElementById('dash-upcoming-count');
+    const upcomingSubEl = document.getElementById('dash-upcoming-sub');
     if (upcomingEl) upcomingEl.innerText = meetings.length;
+    if (upcomingSubEl) upcomingSubEl.innerText = meetings.length > 0 ? 'Total scheduled meetings' : 'No meetings scheduled yet';
+
+    const momCountEl = document.getElementById('dash-mom-count');
+    const momSubEl = document.getElementById('dash-mom-sub');
+    if (momCountEl) momCountEl.innerText = pendingMoms.length;
+    if (momSubEl) momSubEl.innerText = pendingMoms.length > 0 ? `${pendingMoms.length} awaiting approval` : (momList.length > 0 ? 'All MoMs approved' : 'No pending drafts');
+
+    const facultyCountEl = document.getElementById('dash-available-faculty-count');
+    const facultySubEl = document.getElementById('dash-available-faculty-sub');
+    if (facultyCountEl) facultyCountEl.innerText = staffList.length;
+    if (facultySubEl) facultySubEl.innerText = staffList.length === 1 ? '1 registered member' : `${staffList.length} registered members`;
+
+    // Render Today's Blended Schedule dynamically
+    const scheduleGrid = document.getElementById('dash-blended-schedule-grid');
+    if (scheduleGrid) {
+      const weekdayName = now.toLocaleDateString('en-US', { weekday: 'long' });
+      const todayClasses = ttEntries.filter(t => (t.day || '').toLowerCase() === weekdayName.toLowerCase());
+      const combinedSlots = [
+        ...todayClasses.map(c => ({
+          time: c.time || 'Class',
+          title: c.course || 'Class',
+          sub: `${c.type || 'Lecture'} (${c.room || 'Room'})`,
+          kind: 'class'
+        })),
+        ...todayMeetings.map(m => ({
+          time: m.start_time || 'Meeting',
+          title: 'MEETING',
+          sub: m.title || 'Scheduled Meeting',
+          kind: 'meeting'
+        }))
+      ];
+
+      if (combinedSlots.length === 0) {
+        scheduleGrid.innerHTML = `<div class="col-span-full text-center text-slate-400 text-xs py-4 font-medium">No classes or meetings scheduled for today. Upload your timetable or schedule a meeting to see your daily timeline here.</div>`;
+      } else {
+        scheduleGrid.innerHTML = combinedSlots.map(s => s.kind === 'meeting'
+          ? `<div class="p-3 rounded-xl border-2 border-[#eb1d24] bg-[#fef2f2] ring-2 ring-[#eb1d24]/20 shadow-xs">
+               <span class="block text-[10px] font-mono-code text-[#eb1d24] font-bold">${s.time}</span>
+               <span class="font-black text-[#eb1d24] block mt-1 truncate">${s.title}</span>
+               <span class="text-[9px] text-[#eb1d24] font-bold block truncate">${s.sub}</span>
+             </div>`
+          : `<div class="p-3 rounded-xl border-2 border-[#163832]/30 bg-[#DAF1DE]/50 shadow-2xs">
+               <span class="block text-[10px] font-mono-code text-[#0B2B26] font-bold">${s.time}</span>
+               <span class="font-black text-[#051F20] block mt-1 truncate">${s.title}</span>
+               <span class="text-[9px] text-[#163832] font-semibold block truncate">${s.sub}</span>
+             </div>`
+        ).join('');
+      }
+    }
 
     // Populate Upcoming Staff Meetings list on the dashboard
     const upcomingListContainer = document.getElementById('dash-upcoming-meetings-list');
@@ -291,10 +373,18 @@ async function renderDashboard() {
         upcomingListContainer.innerHTML = `<div class="p-6 text-center text-slate-400 text-xs font-semibold">No upcoming staff meetings scheduled. Click "Schedule New Meeting" to organize one.</div>`;
       } else {
         upcomingListContainer.innerHTML = meetings.map(m => {
-          const participantNames = m.participants && m.participants.length > 0 
-            ? m.participants.map(p => p.name || p).join(', ') 
-            : 'Prof. Ranjana Jha, Prof. Brijesh Kumar, Prof. Pankaj Chandna';
-          const participantCount = m.participants && m.participants.length > 0 ? m.participants.length : 4;
+          const participantNames = m.participants && m.participants.length > 0
+            ? m.participants.map(p => {
+                if (p && typeof p === 'object') {
+                  if (p.name) return p.name;
+                  const found = staffList.find(u => u.id === (p.id || p.userId));
+                  return found ? found.name : (p.email || p.id || 'Member');
+                }
+                const found = staffList.find(u => u.id === p || u.email === p);
+                return found ? found.name : String(p);
+              }).join(', ')
+            : 'No internal participants selected';
+          const participantCount = m.participants ? m.participants.length : 0;
 
           return `
             <div class="p-4 rounded-2xl border-2 border-[#8EB69B]/40 bg-white hover:border-[#163832] hover:bg-[#DAF1DE]/20 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
@@ -2023,8 +2113,17 @@ async function submitOnboardingForm(e) {
 }
 
 function openOnboardingModal(user) {
-  document.getElementById('onboard-name').value = user.name;
-  document.getElementById('onboard-email').value = user.email;
+  if (!user) return;
+  document.getElementById('onboard-name').value = user.name || '';
+  document.getElementById('onboard-email').value = user.email || '';
+  const desigEl = document.getElementById('onboard-designation');
+  const deptEl = document.getElementById('onboard-department');
+  const empidEl = document.getElementById('onboard-empid');
+  const cabinEl = document.getElementById('onboard-cabin');
+  if (desigEl) desigEl.value = user.designation || '';
+  if (deptEl) deptEl.value = user.department || '';
+  if (empidEl) empidEl.value = user.empId || user.employee_id || '';
+  if (cabinEl) cabinEl.value = user.cabin || '';
   document.getElementById('onboarding-modal').classList.remove('hidden');
 }
 
@@ -2101,6 +2200,22 @@ function closeAdminMemberModal() {
   if (modal) modal.classList.add('hidden');
 }
 
+async function saveAdminMemberRole() {
+  if (!currentAdminMember) return;
+  const roleSelect = document.getElementById('admin-member-role');
+  if (!roleSelect) return;
+  const newRole = roleSelect.value;
+  try {
+    await API.updateMemberRole(currentAdminMember.id, newRole);
+    currentAdminMember.role = newRole;
+    alert(`✓ Updated ${currentAdminMember.name}'s role to ${newRole.toUpperCase()}.`);
+    closeAdminMemberModal();
+    await renderSettingsScreen();
+  } catch (err) {
+    alert('Failed to update role: ' + err.message);
+  }
+}
+
 async function renderSettingsScreen() {
   if (!currentUser) return;
   
@@ -2118,25 +2233,22 @@ async function renderSettingsScreen() {
   if (nameInput) nameInput.value = currentUser.name || '';
   if (emailInput) emailInput.value = currentUser.email || '';
   
-  const displayDesig = currentUser.designation || 'Faculty';
+  const displayDesig = currentUser.designation || '';
   if (desigTextInput) desigTextInput.value = displayDesig;
-  if (desigSelect && currentUser.designation) desigSelect.value = currentUser.designation;
+  if (desigSelect) desigSelect.value = currentUser.designation || '';
 
-  const displayDept = currentUser.department || 'Academic Administration';
+  const displayDept = currentUser.department || '';
   if (deptTextInput) deptTextInput.value = displayDept;
-  if (deptSelect && currentUser.department) deptSelect.value = currentUser.department;
+  if (deptSelect) deptSelect.value = currentUser.department || '';
 
   if (empidInput) empidInput.value = currentUser.empId || currentUser.employee_id || '';
   if (cabinInput) cabinInput.value = currentUser.cabin || '';
   if (phoneInput) phoneInput.value = currentUser.phone || '';
   if (bioInput) bioInput.value = currentUser.bio || '';
 
-  // Admin access check to show Institutional Members Data Access list
-  const isAdmin = currentUser.role === 'admin' || 
-    currentUser.email.toLowerCase().includes('aditya') || 
-    currentUser.email.toLowerCase().includes('arun') ||
-    currentUser.name.toLowerCase().includes('aditya') ||
-    currentUser.name.toLowerCase().includes('arun');
+  // Admin access check: ONLY exception email or users explicitly granted admin role
+  const isAdmin = currentUser.role === 'admin' ||
+    currentUser.email.toLowerCase() === 'aadityakumar150906@gmail.com';
 
   const adminPanel = document.getElementById('settings-admin-members-panel');
   const membersContainer = document.getElementById('settings-admin-members-list');

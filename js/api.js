@@ -10,12 +10,12 @@ const INITIAL_MEETINGS = [];
 const INITIAL_MOM = [];
 const INITIAL_AI_LOGS = [];
 
-// One-time cleanup of legacy fake seed data in browser localStorage
+// One-time cleanup of legacy fake seed data and stale Render API URL in browser localStorage
 (function clearLegacySeedData() {
   try {
-    if (!localStorage.getItem('meetflow_clean_v2')) {
-      ['meetflow_users', 'meetflow_meetings', 'meetflow_timetables', 'meetflow_mom', 'meetflow_ai_logs', 'meetflow_user_id'].forEach(k => localStorage.removeItem(k));
-      localStorage.setItem('meetflow_clean_v2', '1');
+    if (!localStorage.getItem('meetflow_clean_v3')) {
+      ['meetflow_users', 'meetflow_meetings', 'meetflow_timetables', 'meetflow_mom', 'meetflow_ai_logs', 'meetflow_user_id', 'meetflow_api_url'].forEach(k => localStorage.removeItem(k));
+      localStorage.setItem('meetflow_clean_v3', '1');
     }
   } catch (e) {}
 })();
@@ -37,9 +37,7 @@ function setLocalStore(key, val) {
 
 const API = {
   currentUserId: localStorage.getItem('meetflow_user_id') || null,
-  baseUrl: localStorage.getItem('meetflow_api_url') !== null
-    ? localStorage.getItem('meetflow_api_url')
-    : 'https://ai-meeting-manager-2ayn.onrender.com',
+  baseUrl: localStorage.getItem('meetflow_api_url') || '',
 
   setApiUrl(url) {
     this.baseUrl = (url || '').replace(/\/+$/, '');
@@ -106,7 +104,7 @@ const API = {
 
     const body = options.body ? JSON.parse(options.body) : {};
 
-    // 1. Register/Sync authenticated Google user into local store
+    // 1. Register/Sync authenticated Google user into local store (no default assumptions)
     if (endpoint === '/auth/sync-google-user') {
       const email = (body.email || '').trim().toLowerCase();
       if (!email) throw new Error('Authenticated email required.');
@@ -114,26 +112,37 @@ const API = {
       if (!user) {
         const namePart = email.split('@')[0].replace(/[._]/g, ' ');
         const displayName = body.name || namePart.replace(/\b\w/g, c => c.toUpperCase());
-        const isAdmin = email === 'aadityakumar150906@gmail.com' || email.includes('aditya');
+        const isExceptionAdmin = email === 'aadityakumar150906@gmail.com';
         user = {
           id: 'usr_' + email.replace(/[^a-z0-9]/gi, '_'),
           name: displayName,
           email: email,
           avatar: body.picture || displayName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase(),
-          role: isAdmin ? 'admin' : 'faculty',
-          designation: isAdmin ? 'System Administrator' : 'Faculty Member',
-          department: 'IGDTUW',
+          role: isExceptionAdmin ? 'admin' : 'faculty',
+          designation: '',
+          department: '',
           empId: '',
           cabin: '',
           gcalSynced: true,
           timetableUploaded: false,
           status_label: 'Available',
-          onboarded: isAdmin
+          onboarded: false
         };
         users.push(user);
         setLocalStore('users', users);
       }
-      return { success: true, user, requiresOnboarding: !user.onboarded && user.role !== 'admin' };
+      return { success: true, user, requiresOnboarding: !user.onboarded };
+    }
+
+    // 1b. Admin-only: Update another member's system role
+    if (endpoint === '/admin/update-role') {
+      const target = users.find(u => u.id === body.userId);
+      if (!target) throw new Error('Member not found');
+      if (['faculty', 'organizer', 'admin'].includes(body.role)) {
+        target.role = body.role;
+        setLocalStore('users', users);
+      }
+      return { success: true, user: target };
     }
 
     // 3. Complete Onboarding & Update Profile
@@ -409,6 +418,9 @@ const API = {
   // Auth (Authentic Google OAuth Session)
   syncGoogleUser(payload) {
     return this.localFallback('/auth/sync-google-user', { method: 'POST', body: JSON.stringify(payload) });
+  },
+  updateMemberRole(userId, role) {
+    return this.localFallback('/admin/update-role', { method: 'POST', body: JSON.stringify({ userId, role }) });
   },
   completeOnboarding(payload) {
     return this.request('/auth/onboard', { method: 'POST', body: JSON.stringify(payload) });

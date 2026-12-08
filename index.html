@@ -261,6 +261,20 @@
 
       <!-- SCREEN 2: DASHBOARD -->
       <section id="screen-dashboard" class="hidden p-6 space-y-6">
+        <!-- Profile Incomplete Notification Banner -->
+        <div id="profile-incomplete-banner" class="hidden bg-amber-50 border-2 border-amber-400 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs">
+          <div class="flex items-start gap-3">
+            <span class="text-xl shrink-0">⚠️</span>
+            <div>
+              <h3 class="text-xs sm:text-sm font-extrabold text-amber-900">Action Required: Complete Your Profile Data</h3>
+              <p class="text-xs text-amber-800 font-medium mt-0.5">Your institutional profile (Designation, Department, Employee ID, Cabin) is currently empty. Please update your data as soon as possible.</p>
+            </div>
+          </div>
+          <button onclick="openOnboardingModal(currentUser)" class="px-4 py-2 bg-[#0B2B26] hover:bg-[#051F20] text-[#DAF1DE] text-xs font-bold rounded-xl transition shrink-0 cursor-pointer">
+            Update My Data Now &rarr;
+          </button>
+        </div>
+
         <!-- Top Banner / Deep Pine & Spruce Green Header -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-[#051F20] via-[#0B2B26] to-[#163832] text-white p-6 rounded-2xl shadow-md border border-[#235347]">
           <div>
@@ -293,8 +307,8 @@
           <div class="bg-gradient-to-br from-[#DAF1DE] to-[#c2e7c9] p-4 rounded-2xl border-2 border-[#163832]/30 shadow-xs flex items-center justify-between">
             <div>
               <p class="text-xs font-bold text-[#0B2B26] uppercase tracking-wider">Meetings Today</p>
-              <p class="text-2xl font-black text-[#051F20] mt-1" id="dash-today-count">1</p>
-              <p class="text-[11px] text-[#163832] font-semibold mt-0.5" id="dash-today-next">Curriculum Review @ 10:00 AM</p>
+              <p class="text-2xl font-black text-[#051F20] mt-1" id="dash-today-count">0</p>
+              <p class="text-[11px] text-[#163832] font-semibold mt-0.5" id="dash-today-next">No meetings today</p>
             </div>
             <div class="w-11 h-11 rounded-2xl bg-[#0B2B26] text-white flex items-center justify-center font-bold shadow-xs">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
@@ -305,8 +319,8 @@
           <div class="bg-gradient-to-br from-[#f0f7f3] to-[#d8ede0] p-4 rounded-2xl border-2 border-[#235347]/30 shadow-xs flex items-center justify-between">
             <div>
               <p class="text-xs font-bold text-[#163832] uppercase tracking-wider">Upcoming Meetings</p>
-              <p class="text-2xl font-black text-[#0B2B26] mt-1" id="dash-upcoming-count">2</p>
-              <p class="text-[11px] text-[#235347] font-semibold mt-0.5">Across this & next week</p>
+              <p class="text-2xl font-black text-[#0B2B26] mt-1" id="dash-upcoming-count">0</p>
+              <p class="text-[11px] text-[#235347] font-semibold mt-0.5" id="dash-upcoming-sub">Scheduled meetings</p>
             </div>
             <div class="w-11 h-11 rounded-2xl bg-[#163832] text-white flex items-center justify-center font-bold shadow-xs">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
@@ -317,20 +331,20 @@
           <div class="bg-gradient-to-br from-[#fffbeb] to-[#fef3c7] p-4 rounded-2xl border-2 border-[#b45309]/30 shadow-xs flex items-center justify-between">
             <div>
               <p class="text-xs font-bold text-[#92400e] uppercase tracking-wider">Pending MoM</p>
-              <p class="text-2xl font-black text-[#b45309] mt-1" id="dash-mom-count">1</p>
-              <p class="text-[11px] text-[#92400e] font-semibold mt-0.5">AI draft ready for review</p>
+              <p class="text-2xl font-black text-[#b45309] mt-1" id="dash-mom-count">0</p>
+              <p class="text-[11px] text-[#92400e] font-semibold mt-0.5" id="dash-mom-sub">No pending drafts</p>
             </div>
             <div class="w-11 h-11 rounded-2xl bg-[#b45309] text-white flex items-center justify-center font-bold shadow-xs">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
             </div>
           </div>
 
-          <!-- Card 4: Available Faculty (Mint Theme) -->
+          <!-- Card 4: Registered Faculty (Mint Theme) -->
           <div class="bg-gradient-to-br from-[#DAF1DE] to-[#bfe8c7] p-4 rounded-2xl border-2 border-[#235347]/30 shadow-xs flex items-center justify-between">
             <div>
-              <p class="text-xs font-bold text-[#051F20] uppercase tracking-wider">Available Faculty</p>
-              <p class="text-2xl font-black text-[#0B2B26] mt-1">6 <span class="text-xs font-normal text-[#163832]">/ 6</span></p>
-              <p class="text-[11px] text-[#235347] font-semibold mt-0.5">100% G-Cal Synced</p>
+              <p class="text-xs font-bold text-[#051F20] uppercase tracking-wider">Registered Members</p>
+              <p class="text-2xl font-black text-[#0B2B26] mt-1" id="dash-available-faculty-count">0</p>
+              <p class="text-[11px] text-[#235347] font-semibold mt-0.5" id="dash-available-faculty-sub">Authenticated users</p>
             </div>
             <div class="w-11 h-11 rounded-2xl bg-[#235347] text-white flex items-center justify-center font-bold shadow-xs">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
@@ -351,48 +365,9 @@
             <button onclick="navigateTo('calendar')" class="text-xs font-bold text-white bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition self-start sm:self-auto cursor-pointer">Open Master Calendar &rarr;</button>
           </div>
 
-          <!-- Visual Time Slots Bar with distinctive colors -->
-          <div class="p-5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 text-center text-xs">
-            <div class="p-3 rounded-xl border-2 border-[#135106]/40 bg-[#eaf6e0] shadow-2xs">
-              <span class="block text-[10px] font-mono-code text-[#135106] font-bold">09:00 AM</span>
-              <span class="font-black text-[#135106] block mt-1">FREE</span>
-              <span class="text-[9px] text-[#135106] font-semibold block">Available</span>
-            </div>
-            <div class="p-3 rounded-xl border-2 border-[#043363]/40 bg-[#eef4fa] shadow-2xs">
-              <span class="block text-[10px] font-mono-code text-[#043363] font-bold">10:00 AM</span>
-              <span class="font-black text-[#043363] block mt-1">CS-301</span>
-              <span class="text-[9px] text-[#043363] font-semibold block">Lecture (LH-2)</span>
-            </div>
-            <div class="p-3 rounded-xl border-2 border-[#2a7f7b]/40 bg-[#dcf6f4] shadow-2xs">
-              <span class="block text-[10px] font-mono-code text-[#2a7f7b] font-bold">11:00 AM</span>
-              <span class="font-black text-[#134e48] block mt-1">CS-301</span>
-              <span class="text-[9px] text-[#134e48] font-semibold block">Lab (CL-4)</span>
-            </div>
-            <div class="p-3 rounded-xl border-2 border-slate-300 bg-slate-100 shadow-2xs">
-              <span class="block text-[10px] font-mono-code text-slate-500 font-bold">12:00 PM</span>
-              <span class="font-black text-slate-700 block mt-1">LUNCH</span>
-              <span class="text-[9px] text-slate-500 font-semibold block">Institutional</span>
-            </div>
-            <div class="p-3 rounded-xl border-2 border-[#135106]/40 bg-[#eaf6e0] shadow-2xs">
-              <span class="block text-[10px] font-mono-code text-[#135106] font-bold">01:00 PM</span>
-              <span class="font-black text-[#135106] block mt-1">FREE</span>
-              <span class="text-[9px] text-[#135106] font-semibold block">Office Hour</span>
-            </div>
-            <div class="p-3 rounded-xl border-2 border-[#043363]/40 bg-[#eef4fa] shadow-2xs">
-              <span class="block text-[10px] font-mono-code text-[#043363] font-bold">02:00 PM</span>
-              <span class="font-black text-[#043363] block mt-1">CS-504</span>
-              <span class="text-[9px] text-[#043363] font-semibold block">Lecture (LH-1)</span>
-            </div>
-            <div class="p-3 rounded-xl border-2 border-[#eb1d24] bg-[#fef2f2] ring-2 ring-[#eb1d24]/20 shadow-xs">
-              <span class="block text-[10px] font-mono-code text-[#eb1d24] font-bold">03:00 PM</span>
-              <span class="font-black text-[#eb1d24] block mt-1">MEETING</span>
-              <span class="text-[9px] text-[#eb1d24] font-bold block">Syllabus Rev</span>
-            </div>
-            <div class="p-3 rounded-xl border-2 border-[#135106]/40 bg-[#eaf6e0] shadow-2xs">
-              <span class="block text-[10px] font-mono-code text-[#135106] font-bold">04:00 PM</span>
-              <span class="font-black text-[#135106] block mt-1">FREE</span>
-              <span class="text-[9px] text-[#135106] font-semibold block">Available</span>
-            </div>
+          <!-- Visual Time Slots Bar (Populated dynamically from user timetable & meetings) -->
+          <div id="dash-blended-schedule-grid" class="p-5 grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-8 gap-2.5 text-center text-xs">
+            <div class="col-span-full text-center text-slate-400 text-xs py-4 font-medium">No timetable or meetings scheduled for today yet.</div>
           </div>
         </div>
 
@@ -1134,10 +1109,11 @@
         </div>
         <div class="space-y-1">
           <label class="block font-bold text-slate-700">Official Designation *</label>
-          <select id="onboard-designation" class="w-full p-2.5 rounded-xl border border-slate-300 font-medium">
+          <select id="onboard-designation" required class="w-full p-2.5 rounded-xl border border-slate-300 font-medium">
+            <option value="" selected disabled>-- Select Designation --</option>
             <option value="Professor & HOD">Professor & Head of Department (HOD)</option>
             <option value="Professor">Professor</option>
-            <option value="Associate Professor" selected>Associate Professor</option>
+            <option value="Associate Professor">Associate Professor</option>
             <option value="Assistant Professor">Assistant Professor</option>
             <option value="Dean of Academic Affairs">Dean of Academic Affairs</option>
             <option value="Director / System Administrator">Director / System Administrator</option>
@@ -1145,8 +1121,9 @@
         </div>
         <div class="space-y-1">
           <label class="block font-bold text-slate-700">Academic Department *</label>
-          <select id="onboard-department" class="w-full p-2.5 rounded-xl border border-slate-300 font-medium">
-            <option value="Computer Science & Engineering" selected>Computer Science & Engineering (CSE)</option>
+          <select id="onboard-department" required class="w-full p-2.5 rounded-xl border border-slate-300 font-medium">
+            <option value="" selected disabled>-- Select Department --</option>
+            <option value="Computer Science & Engineering">Computer Science & Engineering (CSE)</option>
             <option value="Information Technology">Information Technology (IT)</option>
             <option value="Electronics & Communication Engineering">Electronics & Communication Engineering (ECE)</option>
             <option value="Mechanical & Automation Engineering">Mechanical & Automation Engineering (MAE)</option>
@@ -1154,8 +1131,8 @@
           </select>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <div><label class="block font-bold text-slate-700 mb-1">Employee ID</label><input type="text" id="onboard-empid" placeholder="IGDTUW-CSE-104" class="w-full p-2.5 rounded-xl border border-slate-300"></div>
-          <div><label class="block font-bold text-slate-700 mb-1">Cabin / Room Number</label><input type="text" id="onboard-cabin" placeholder="Room 302, CSE Block" class="w-full p-2.5 rounded-xl border border-slate-300"></div>
+          <div><label class="block font-bold text-slate-700 mb-1">Employee ID *</label><input type="text" id="onboard-empid" required placeholder="e.g. IGDTUW-CSE-104" class="w-full p-2.5 rounded-xl border border-slate-300"></div>
+          <div><label class="block font-bold text-slate-700 mb-1">Cabin / Room Number *</label><input type="text" id="onboard-cabin" required placeholder="e.g. Room 302, CSE Block" class="w-full p-2.5 rounded-xl border border-slate-300"></div>
         </div>
         <div class="pt-3 border-t border-slate-100 flex justify-end">
           <button type="submit" class="bg-indigo-600 text-white font-bold py-2.5 px-5 rounded-xl">Save & Continue &rarr;</button>
@@ -1203,13 +1180,16 @@
           </div>
 
           <div>
-            <label class="block font-bold text-slate-700 mb-1">System Role</label>
-            <input type="text" id="admin-member-role-text" disabled readonly class="w-full p-2.5 rounded-xl border border-slate-200 font-medium bg-slate-100 text-slate-700 cursor-not-allowed focus:outline-none">
-            <select id="admin-member-role" disabled class="hidden">
-              <option value="faculty">Faculty</option>
-              <option value="organizer">Organizer / Head of Department</option>
-              <option value="admin">University Administrator</option>
-            </select>
+            <label class="block font-bold text-slate-700 mb-1">System Role (Admin Control)</label>
+            <div class="flex items-center gap-2">
+              <select id="admin-member-role" class="flex-1 p-2.5 rounded-xl border border-[#8EB69B] font-bold bg-[#DAF1DE]/40 text-[#051F20] focus:outline-none focus:ring-2 focus:ring-[#163832]">
+                <option value="faculty">Faculty</option>
+                <option value="organizer">Organizer / Head of Department</option>
+                <option value="admin">Admin</option>
+              </select>
+              <button type="button" onclick="saveAdminMemberRole()" class="px-3 py-2.5 bg-[#0B2B26] hover:bg-[#051F20] text-[#DAF1DE] font-bold rounded-xl text-xs transition cursor-pointer shrink-0">Save Role</button>
+            </div>
+            <input type="hidden" id="admin-member-role-text">
           </div>
 
           <div class="sm:col-span-2">
