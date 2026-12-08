@@ -114,3 +114,33 @@ body {
 input, select, textarea, button {
   touch-action: manipulation;
 }
+
+/* Editable MoM Deliberation Box: plain normal black text when typing */
+.mom-deliberation-box {
+  color: #000000;
+  font-style: normal;
+  font-weight: 400;
+}
+.mom-deliberation-box[data-placeholder]:empty::before {
+  content: attr(data-placeholder);
+  color: #64748b;
+  font-style: normal;
+  pointer-events: none;
+}
+
+/* Login Screen Ambient Movement Background */
+@keyframes floatOrbSlow {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(36px, -28px) scale(1.08); }
+  66% { transform: translate(-24px, 24px) scale(0.95); }
+}
+@keyframes floatOrbReverse {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(-40px, -30px) scale(1.1); }
+}
+.login-orb-1 {
+  animation: floatOrbSlow 16s ease-in-out infinite;
+}
+.login-orb-2 {
+  animation: floatOrbReverse 20s ease-in-out infinite;
+}

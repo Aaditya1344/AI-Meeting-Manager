@@ -1,6 +1,7 @@
 {
   "name": "ai-meeting-manager",
   "version": "1.0.0",
+  "type": "module",
   "description": "MeetFlow — AI-Powered Staff Meeting Organizer for Indira Gandhi Delhi Technical University (IGDTUW)",
   "main": "server.js",
   "scripts": {
@@ -22,6 +23,8 @@
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",
+    "google-auth-library": "^11.4.0",
+    "jose": "^6.3.0",
     "multer": "^1.4.5-lts.1"
   }
 }

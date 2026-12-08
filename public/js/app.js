@@ -15,6 +15,41 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function initSession() {
+  // 1. Check Vercel /api/auth/session cookie first (for Google Sign-In)
+  try {
+    const sessRes = await fetch('/api/auth/session', { credentials: 'include' });
+    if (sessRes.ok) {
+      const sessData = await sessRes.json();
+      if (sessData && sessData.authenticated && sessData.email) {
+        const staffRes = await API.getStaff();
+        const staffList = (staffRes && staffRes.users) ? staffRes.users : [];
+        let matched = staffList.find(u => u.email && u.email.toLowerCase() === sessData.email.toLowerCase());
+        if (!matched) {
+          const emailPrefix = sessData.email.split('@')[0].replace(/[._]/g, ' ');
+          const displayName = sessData.name || emailPrefix.replace(/\b\w/g, c => c.toUpperCase());
+          matched = {
+            id: `usr_${sessData.email.replace(/[^a-z0-9]/gi, '_')}`,
+            name: displayName,
+            email: sessData.email,
+            role: (sessData.email.includes('aditya') || sessData.email.includes('arun')) ? 'admin' : 'faculty',
+            designation: 'Faculty Member',
+            department: 'IGDTUW',
+            onboarded: true
+          };
+        }
+        currentUser = matched;
+        localStorage.setItem('meetflow_user_id', currentUser.id);
+        API.setUserId(currentUser.id);
+        updateUserUI();
+        navigateTo('dashboard');
+        return;
+      }
+    }
+  } catch (e) {
+    // Fallback to localStorage session if /api/auth/session is unavailable
+  }
+
+  // 2. Fallback: existing localStorage session
   const savedUserId = localStorage.getItem('meetflow_user_id');
   if (savedUserId) {
     try {
@@ -1300,6 +1335,96 @@ function formatOfficialDate(dateStr) {
   }
 }
 
+// Helper: resolve internal participants cleanly (handles both string IDs and objects, and ensures organizer is included)
+function resolveInternalParticipants(meeting) {
+  const participantsList = meeting.participants || [];
+  const seenIds = new Set();
+  const seenNames = new Set();
+
+  const formatMember = (rawUser, overrideRole = null) => {
+    const cleanName = (rawUser.name || 'Faculty Member').trim();
+    const hasTitlePrefix = /^(prof\.?|dr\.?|mr\.?|mrs\.?|ms\.?|shri|smt\.?)\s+/i.test(cleanName);
+    const title = rawUser.title !== undefined
+      ? rawUser.title
+      : (hasTitlePrefix ? '' : (rawUser.designation && rawUser.designation.includes('Prof') ? 'Prof.' : 'Dr.'));
+    const desig = rawUser.designation || 'Faculty Member';
+    const dept = rawUser.department || 'Academic';
+    const role = overrideRole || rawUser.role ||
+      ((desig.includes('Vice Chancellor') || desig.includes('Chairperson')) ? 'Chairperson' :
+      (desig.includes('Registrar') ? 'Member Secretary' : 'Member'));
+
+    return {
+      id: rawUser.id || rawUser.userId || cleanName,
+      isExternal: false,
+      title,
+      name: cleanName,
+      designation: desig,
+      department: dept,
+      affiliation: 'IGDTUW',
+      email: rawUser.email || '',
+      role,
+      status: rawUser.status || 'present',
+      absenceReason: rawUser.absenceReason || ''
+    };
+  };
+
+  const internalMembers = [];
+  participantsList.forEach(pid => {
+    let user = null;
+    if (pid && typeof pid === 'object') {
+      const lookupId = pid.id || pid.userId || pid.email;
+      const cached = staffDirectoryCache.find(u =>
+        (lookupId && (u.id === lookupId || u.email === lookupId)) ||
+        (pid.name && u.name === pid.name)
+      );
+      user = {
+        id: pid.id || pid.userId || (cached ? cached.id : `usr_${internalMembers.length}`),
+        name: pid.name || (cached ? cached.name : 'Faculty Member'),
+        designation: pid.designation || (cached ? cached.designation : 'Faculty Member'),
+        department: pid.department || (cached ? cached.department : 'Academic'),
+        email: pid.email || (cached ? cached.email : ''),
+        title: pid.title,
+        role: pid.role,
+        status: pid.status,
+        absenceReason: pid.absenceReason
+      };
+    } else {
+      const pidStr = String(pid || '').trim();
+      const cached = staffDirectoryCache.find(u => u.id === pidStr || u.email === pidStr || u.name === pidStr);
+      user = cached || { id: pidStr, name: pidStr || 'Faculty Member', designation: 'Faculty Member', department: 'Academic' };
+    }
+
+    const formatted = formatMember(user);
+    if (!seenIds.has(formatted.id) && !seenNames.has(formatted.name.toLowerCase())) {
+      seenIds.add(formatted.id);
+      seenNames.add(formatted.name.toLowerCase());
+      internalMembers.push(formatted);
+    }
+  });
+
+  // Ensure the meeting organizer is always included in the member list
+  const organizerUser = staffDirectoryCache.find(u =>
+    (meeting.organizerId && u.id === meeting.organizerId) ||
+    (meeting.organizerName && u.name && u.name.toLowerCase() === meeting.organizerName.toLowerCase())
+  ) || (currentUser && (!meeting.organizerId || currentUser.id === meeting.organizerId) ? currentUser : null);
+
+  const orgId = meeting.organizerId || (organizerUser ? organizerUser.id : 'usr_organizer');
+  const orgName = meeting.organizerName || (organizerUser ? organizerUser.name : (currentUser ? currentUser.name : 'Meeting Organizer'));
+
+  if (!seenIds.has(orgId) && !seenNames.has(orgName.toLowerCase())) {
+    const orgMember = formatMember({
+      id: orgId,
+      name: orgName,
+      designation: organizerUser ? organizerUser.designation : 'Faculty Member',
+      department: organizerUser ? organizerUser.department : 'Academic',
+      email: organizerUser ? organizerUser.email : ''
+    }, 'Organizer / Convener');
+    internalMembers.unshift(orgMember);
+  }
+
+  return internalMembers;
+}
+
 // Open and populate Official IGDTUW Minutes of Meeting Document
 async function openMoMEditorForMeeting(meetingId, passedAttendance = null) {
   try {
@@ -1323,23 +1448,7 @@ async function openMoMEditorForMeeting(meetingId, passedAttendance = null) {
     // Resolve attendance list
     let attendance = passedAttendance || meeting.attendance;
     if (!attendance || !Array.isArray(attendance) || attendance.length === 0) {
-      const participantsList = meeting.participants || [];
-      const internalMembers = participantsList.map(pid => {
-        const user = staffDirectoryCache.find(u => u.id === pid) || { id: pid, name: pid, designation: 'Faculty Member', department: 'Academic' };
-        return {
-          id: user.id,
-          isExternal: false,
-          title: user.designation && user.designation.includes('Prof') ? 'Prof.' : 'Dr.',
-          name: user.name,
-          designation: user.designation || 'Faculty Member',
-          department: user.department || 'Academic',
-          affiliation: 'IGDTUW',
-          email: user.email || '',
-          role: (user.designation && (user.designation.includes('Vice Chancellor') || user.designation.includes('Chairperson'))) ? 'Chairperson' : ((user.designation && user.designation.includes('Registrar')) ? 'Member Secretary' : 'Member'),
-          status: 'present',
-          absenceReason: ''
-        };
-      });
+      const internalMembers = resolveInternalParticipants(meeting);
 
       const externalMembers = (meeting.externalParticipants || []).map((ext, extIdx) => {
         return {
@@ -1432,13 +1541,20 @@ function renderOfficialMoMTemplate(meeting, attendance) {
   const presentMembers = attendance.filter(m => m.status === 'present');
   const absentMembers = attendance.filter(m => m.status === 'absent');
 
+  // Resolve organizer early so Chairperson fallback and preamble use organizer
+  const organizerUser = staffDirectoryCache.find(u => u.id === meeting.organizerId) || null;
+  const organizerName = meeting.organizerName || (organizerUser ? organizerUser.name : (currentUser ? currentUser.name : 'Meeting Organizer'));
+  const organizerDesignation = organizerUser ? (organizerUser.designation || 'Faculty') : (currentUser ? (currentUser.designation || 'Faculty') : 'Faculty');
+  const organizerDepartment = organizerUser ? (organizerUser.department || '') : (currentUser ? (currentUser.department || '') : '');
+  const sigDesigLine = organizerDesignation + (organizerDepartment ? ', ' + organizerDepartment : '') + ', IGDTUW';
+
   const chairMember = presentMembers.find(m => m.role === 'Chairperson') || {
-    title: 'Prof.',
-    name: 'Ranjana Jha',
-    designation: "Hon'ble Vice-Chancellor of IGDTUW"
+    title: '',
+    name: organizerName,
+    designation: sigDesigLine
   };
   if (chairNameEl) {
-    chairNameEl.innerText = `${chairMember.title ? chairMember.title + ' ' : ''}${chairMember.name}, ${chairMember.designation || "Hon'ble Vice-Chancellor of IGDTUW"}`;
+    chairNameEl.innerText = `${chairMember.title ? chairMember.title + ' ' : ''}${chairMember.name}, ${chairMember.designation || sigDesigLine}`;
   }
 
   // Attended Table
@@ -1516,15 +1632,13 @@ function renderOfficialMoMTemplate(meeting, attendance) {
               </div>
             ` : ''}
 
-            <!-- Dedicated user deliberation area (Left blank for user input as requested) -->
+            <!-- Dedicated user deliberation area (Plain normal black text for user input) -->
             <div class="space-y-1 pl-2 sm:pl-8">
               <div class="flex items-center justify-between">
-                <label class="text-[10px] font-bold text-slate-500 uppercase tracking-wider">Council Deliberations & Recommendation (Editable):</label>
-                <span class="text-[10px] text-slate-400 italic">Type deliberation details here</span>
+                <label class="text-[11px] font-bold text-black uppercase tracking-wider">Council Deliberations & Recommendation (Editable):</label>
+                <span class="text-[10px] font-semibold text-[#163832]">Type deliberation details below</span>
               </div>
-              <div contenteditable="true" class="mom-deliberation-box p-3.5 min-h-[90px] border border-dashed border-slate-300 rounded-xl bg-slate-50/50 hover:bg-white focus:bg-white focus:border-[#163832] focus:ring-1 focus:ring-[#163832] text-xs sm:text-[13px] leading-relaxed text-slate-900 transition outline-none" data-agenda-index="${idx}">
-                <p class="text-slate-400 italic">[Click here to enter deliberations and council resolutions for this item...]</p>
-              </div>
+              <div contenteditable="true" data-placeholder="Enter deliberations and council resolutions for this item..." class="mom-deliberation-box p-3.5 min-h-[90px] border border-dashed border-slate-400 rounded-xl bg-white focus:border-[#163832] focus:ring-1 focus:ring-[#163832] text-xs sm:text-[13px] leading-relaxed text-black not-italic font-normal transition outline-none" data-agenda-index="${idx}"></div>
             </div>
           </div>
         `;
@@ -1532,12 +1646,11 @@ function renderOfficialMoMTemplate(meeting, attendance) {
     }
   }
 
-  // Populate Organizer Signature Blocks (person who created the meeting)
-  const organizerUser = staffDirectoryCache.find(u => u.id === meeting.organizerId) || null;
-  const organizerName = meeting.organizerName || (organizerUser ? organizerUser.name : (currentUser ? currentUser.name : 'Meeting Organizer'));
-  const organizerDesignation = organizerUser ? (organizerUser.designation || 'Faculty') : (currentUser ? (currentUser.designation || 'Faculty') : 'Faculty');
-  const organizerDepartment = organizerUser ? (organizerUser.department || '') : (currentUser ? (currentUser.department || '') : '');
-  const sigDesigLine = organizerDesignation + (organizerDepartment ? ', ' + organizerDepartment : '') + ', IGDTUW';
+  // Populate Organizer Preamble & Signature Blocks (person who created the meeting)
+  const preambleOrgNameEl = document.getElementById('mom-preamble-organizer-name');
+  const preambleOrgDesigEl = document.getElementById('mom-preamble-organizer-desig');
+  if (preambleOrgNameEl) preambleOrgNameEl.innerText = organizerName;
+  if (preambleOrgDesigEl) preambleOrgDesigEl.innerText = sigDesigLine;
 
   document.querySelectorAll('.mom-organizer-name').forEach(el => {
     el.innerText = `(${organizerName})`;
@@ -1575,7 +1688,7 @@ async function saveAndApproveCurrentMoM() {
     if (API.approveMoM) {
       await API.approveMoM(currentMoMMeeting.id);
     }
-    alert(`✓ Success! The Minutes of the ${mtgNum} Meeting of ${currentMoMMeeting.title} have been approved and digitally archived by Registrar, IGDTUW.`);
+    alert(`✓ Success! The Minutes of the ${mtgNum} Meeting of ${currentMoMMeeting.title} have been approved and digitally archived.`);
     navigateTo('mom');
     await renderMoMScreen();
   } catch (err) {
@@ -1637,11 +1750,11 @@ function downloadMoMAsWord() {
     ? absentMembers.map(m => '<b>' + (m.title ? m.title + ' ' : '') + m.name + '</b>, ' + (m.designation || 'Member') + ' (' + (m.affiliation || 'IGDTUW') + ')').join(' and ') + ' could not attend due to prior commitments.'
     : 'All invited members attended the meeting.';
 
-  // Chairperson
+  // Chairperson (fall back to organizer if no Chairperson role is assigned)
   const chairMember = presentMembers.find(m => m.role === 'Chairperson') || {
-    title: 'Prof.', name: 'Ranjana Jha', designation: "Hon'ble Vice-Chancellor of IGDTUW"
+    title: '', name: organizerName, designation: sigLine
   };
-  const chairText = (chairMember.title ? chairMember.title + ' ' : '') + chairMember.name + ', ' + (chairMember.designation || "Hon'ble Vice-Chancellor of IGDTUW");
+  const chairText = (chairMember.title ? chairMember.title + ' ' : '') + chairMember.name + ', ' + (chairMember.designation || sigLine);
 
   // Agenda items & user typed deliberations
   const agendas = (currentMoMMeeting.agendaItems && currentMoMMeeting.agendaItems.length > 0)
@@ -1656,14 +1769,14 @@ function downloadMoMAsWord() {
     const editorEl = document.querySelector('.mom-deliberation-box[data-agenda-index="' + idx + '"]');
     let userDeliberation = '';
     if (editorEl) {
-      const rawText = editorEl.textContent || '';
-      if (rawText.includes('Click here to enter deliberations')) {
-        userDeliberation = '<p style="color:#666;font-style:italic;">[Deliberations and recommendations recorded by the Council]</p>';
+      const rawText = (editorEl.textContent || '').trim();
+      if (!rawText || rawText.includes('Click here to enter deliberations')) {
+        userDeliberation = '<p style="color:#000000;font-style:normal;font-weight:normal;">&nbsp;</p>';
       } else {
-        userDeliberation = editorEl.innerHTML;
+        userDeliberation = '<div style="color:#000000;font-style:normal;font-weight:normal;">' + editorEl.innerHTML + '</div>';
       }
     } else {
-      userDeliberation = '<p style="color:#666;font-style:italic;">[Deliberations and recommendations recorded by the Council]</p>';
+      userDeliberation = '<p style="color:#000000;font-style:normal;font-weight:normal;">&nbsp;</p>';
     }
 
     let subAgendasHtml = '';
@@ -1753,7 +1866,7 @@ function downloadMoMAsWord() {
     attendedRows + '</table>' +
 
     '<div style="background-color:#f9f9f9;border:1pt solid #e0e0e0;padding:6pt 8pt;margin:10pt 0;">' +
-    '<p style="margin:0;"><b>Absence:</b> <i>' + absenceText + '</i></p></div>' +
+    '<p style="margin:0;color:#000000;font-style:normal;"><b>Absence:</b> ' + absenceText + '</p></div>' +
 
     '<p>At the outset, <b>' + organizerName + '</b>, ' + sigLine + ' welcomed the Chairperson and all distinguished members of the ' + meetingTitle + '. With the permission of the Chair, the Agendas were placed before the ' + meetingTitle + ' for deliberations. Agenda item-wise recommendations of the ' + meetingTitle + ' are as under:</p>' +
 
@@ -1875,23 +1988,7 @@ async function openMeetingAttendanceModal(meetingId) {
     if (meeting.attendance && Array.isArray(meeting.attendance) && meeting.attendance.length > 0) {
       currentAttendanceRecords = meeting.attendance;
     } else {
-      const participantsList = meeting.participants || [];
-      const internalMembers = participantsList.map(pid => {
-        const user = staffDirectoryCache.find(u => u.id === pid) || { id: pid, name: pid, designation: 'Faculty Member', department: 'Academic' };
-        return {
-          id: user.id,
-          isExternal: false,
-          title: user.designation && user.designation.includes('Prof') ? 'Prof.' : 'Dr.',
-          name: user.name,
-          designation: user.designation || 'Faculty Member',
-          department: user.department || 'Academic',
-          affiliation: 'IGDTUW',
-          email: user.email || '',
-          role: (user.designation && (user.designation.includes('Vice Chancellor') || user.designation.includes('Chairperson'))) ? 'Chairperson' : ((user.designation && user.designation.includes('Registrar')) ? 'Member Secretary' : 'Member'),
-          status: 'present',
-          absenceReason: ''
-        };
-      });
+      const internalMembers = resolveInternalParticipants(meeting);
 
       const externalMembers = (meeting.externalParticipants || []).map((ext, extIdx) => {
         return {
