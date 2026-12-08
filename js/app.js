@@ -3,7 +3,7 @@
 let currentUser = null;
 let currentScreen = 'login';
 let currentWizardStep = 1;
-let selectedStaffIds = ['usr_sharma', 'usr_sneha', 'usr_manpreet', 'usr_ananya'];
+let selectedStaffIds = [];
 let currentAvailabilityData = null;
 let currentSelectedSlot = null;
 
@@ -15,62 +15,36 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function initSession() {
-  // 1. Check Vercel /api/auth/session cookie first (for Google Sign-In)
+  // Authenticate strictly via Google OAuth session cookie (/api/auth/session)
   try {
     const sessRes = await fetch('/api/auth/session', { credentials: 'include' });
     if (sessRes.ok) {
       const sessData = await sessRes.json();
       if (sessData && sessData.authenticated && sessData.email) {
-        const staffRes = await API.getStaff();
-        const staffList = (staffRes && staffRes.users) ? staffRes.users : [];
-        let matched = staffList.find(u => u.email && u.email.toLowerCase() === sessData.email.toLowerCase());
-        if (!matched) {
-          const emailPrefix = sessData.email.split('@')[0].replace(/[._]/g, ' ');
-          const displayName = sessData.name || emailPrefix.replace(/\b\w/g, c => c.toUpperCase());
-          matched = {
-            id: `usr_${sessData.email.replace(/[^a-z0-9]/gi, '_')}`,
-            name: displayName,
-            email: sessData.email,
-            role: (sessData.email.includes('aditya') || sessData.email.includes('arun')) ? 'admin' : 'faculty',
-            designation: 'Faculty Member',
-            department: 'IGDTUW',
-            onboarded: true
-          };
-        }
-        currentUser = matched;
+        const syncRes = await API.syncGoogleUser({
+          email: sessData.email,
+          name: sessData.name || '',
+          picture: sessData.picture || ''
+        });
+        currentUser = syncRes.user;
         localStorage.setItem('meetflow_user_id', currentUser.id);
         API.setUserId(currentUser.id);
         updateUserUI();
-        navigateTo('dashboard');
-        return;
-      }
-    }
-  } catch (e) {
-    // Fallback to localStorage session if /api/auth/session is unavailable
-  }
-
-  // 2. Fallback: existing localStorage session
-  const savedUserId = localStorage.getItem('meetflow_user_id');
-  if (savedUserId) {
-    try {
-      API.setUserId(savedUserId);
-      const data = await API.getMe();
-      if (data && data.user) {
-        currentUser = data.user;
-        updateUserUI();
-        if (currentUser.onboarded) {
+        if (currentUser.onboarded || currentUser.role === 'admin') {
           navigateTo('dashboard');
         } else {
           openOnboardingModal(currentUser);
         }
         return;
       }
-    } catch (err) {
-      console.warn('Session expired or invalid, routing to login:', err);
     }
+  } catch (e) {
+    console.warn('Google session check failed:', e);
   }
 
-  // If no active session, show Login screen
+  // No active Google session -> show Login screen
+  localStorage.removeItem('meetflow_user_id');
+  API.setUserId(null);
   navigateTo('login');
 }
 
@@ -82,12 +56,11 @@ function updateUserUI() {
   document.getElementById('user-display-email').innerText = currentUser.email;
   document.getElementById('user-avatar').innerText = currentUser.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
 
-  // Admin access check for Aditya & Arun
+  // Admin access check (includes EXCEPTION_EMAIL aadityakumar150906@gmail.com)
   const isAdmin = currentUser.role === 'admin' || 
+    currentUser.email.toLowerCase() === 'aadityakumar150906@gmail.com' ||
     currentUser.email.toLowerCase().includes('aditya') || 
-    currentUser.email.toLowerCase().includes('arun') ||
-    currentUser.name.toLowerCase().includes('aditya') ||
-    currentUser.name.toLowerCase().includes('arun');
+    currentUser.email.toLowerCase().includes('arun');
 
   const adminNavGroup = document.getElementById('admin-nav-group');
   if (adminNavGroup) {
@@ -100,100 +73,6 @@ function updateUserUI() {
       }
     }
   }
-}
-
-// Login Actions
-async function handleEmailLogin(e) {
-  if (e) e.preventDefault();
-  const emailInput = document.getElementById('login-email');
-  const passwordInput = document.getElementById('login-password');
-  const errorBox = document.getElementById('email-login-error');
-
-  const email = emailInput ? emailInput.value.trim() : '';
-  const password = passwordInput ? passwordInput.value : '';
-
-  if (errorBox) {
-    errorBox.classList.add('hidden');
-    errorBox.innerText = '';
-  }
-
-  if (!email) {
-    if (errorBox) {
-      errorBox.innerText = 'Please enter your institutional email address.';
-      errorBox.classList.remove('hidden');
-    } else {
-      alert('Please enter your institutional email address.');
-    }
-    return;
-  }
-
-  if (!password || password.trim().length === 0) {
-    if (errorBox) {
-      errorBox.innerText = 'Password is required to sign in to MeetFlow.';
-      errorBox.classList.remove('hidden');
-    } else {
-      alert('Password is required to sign in to MeetFlow.');
-    }
-    if (passwordInput) passwordInput.focus();
-    return;
-  }
-
-  try {
-    const res = await API.emailLogin({ email, password });
-    currentUser = res.user;
-    API.setUserId(currentUser.id);
-    updateUserUI();
-
-    if (res.requiresOnboarding || !currentUser.onboarded) {
-      openOnboardingModal(currentUser);
-    } else {
-      navigateTo('dashboard');
-    }
-  } catch (err) {
-    if (errorBox) {
-      errorBox.innerText = err.message || 'Login failed. Please verify your credentials.';
-      errorBox.classList.remove('hidden');
-    } else {
-      alert('Login error: ' + err.message);
-    }
-  }
-}
-
-const GOOGLE_ACCOUNTS = [
-  { name: 'Prof. (Dr.) Amita Dev', email: 'vc@igdtuw.ac.in', designation: 'Hon’ble Vice Chancellor', avatar: 'AD' },
-  { name: 'Prof. Ananya Roy', email: 'ananya.roy@igdtuw.ac.in', designation: 'Dean of Academic Affairs', avatar: 'AR' },
-  { name: 'Dr. Rajesh Sharma', email: 'r.sharma@igdtuw.ac.in', designation: 'Professor & HOD (CSE)', avatar: 'RS' },
-  { name: 'Dr. Preeti Sehrawat', email: 'preeti.s@igdtuw.ac.in', designation: 'Associate Professor & HOD (IT)', avatar: 'PS' },
-  { name: 'Dr. Sneha Kapoor', email: 'sneha.k@igdtuw.ac.in', designation: 'Associate Professor (CSE)', avatar: 'SK' },
-  { name: 'Dr. Aditya Verma', email: 'aditya@igdtuw.ac.in', designation: 'Director of IT & Systems', avatar: 'AV', isAdmin: true },
-  { name: 'Dr. Arun Kumar', email: 'arun@igdtuw.ac.in', designation: 'Dean of Academic Affairs', avatar: 'AK', isAdmin: true }
-];
-
-let pendingGoogleAccount = null;
-
-function handleGoogleLogin() {
-  const modal = document.getElementById('google-account-modal');
-  const list = document.getElementById('google-accounts-list');
-  if (!modal || !list) return;
-
-  switchGoogleModalStep('accounts');
-
-  list.innerHTML = GOOGLE_ACCOUNTS.map(acc => `
-    <button type="button" onclick="handleGoogleAccountSelection('${acc.email}', '${acc.name.replace(/'/g, "\\'")}', '${acc.avatar}', ${Boolean(acc.isAdmin)})" class="w-full flex items-center gap-3 p-3.5 hover:bg-slate-50 transition text-left group">
-      <div class="w-9 h-9 rounded-full bg-slate-800 text-white font-bold flex items-center justify-center text-xs group-hover:scale-105 transition shrink-0">
-        ${acc.avatar}
-      </div>
-      <div class="flex-1 min-w-0">
-        <p class="font-bold text-slate-900 text-xs truncate">
-          ${acc.name}
-        </p>
-        <p class="text-[11px] text-slate-500 font-mono-code truncate">${acc.email}</p>
-      </div>
-      <svg class="w-4 h-4 text-slate-300 group-hover:text-indigo-600 transition shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path></svg>
-    </button>
-  `).join('');
-
-  modal.classList.remove('hidden');
 }
 
 // Mobile Responsive Sidebar Controller
@@ -225,130 +104,11 @@ function closeMobileSidebar() {
   document.body.classList.remove('overflow-hidden');
 }
 
-function switchGoogleModalStep(step) {
-  const stepAccounts = document.getElementById('google-modal-step-accounts');
-  const stepPassword = document.getElementById('google-modal-step-password');
-  const errorBox = document.getElementById('google-password-error');
-
-  if (errorBox) {
-    errorBox.classList.add('hidden');
-    errorBox.innerText = '';
-  }
-
-  if (step === 'password') {
-    if (stepAccounts) stepAccounts.classList.add('hidden');
-    if (stepPassword) stepPassword.classList.remove('hidden');
-    const pwdInput = document.getElementById('google-auth-password');
-    if (pwdInput) {
-      pwdInput.value = '';
-      setTimeout(() => pwdInput.focus(), 50);
-    }
-  } else {
-    if (stepPassword) stepPassword.classList.add('hidden');
-    if (stepAccounts) stepAccounts.classList.remove('hidden');
-  }
-}
-
-function handleGoogleAccountSelection(email, name, avatar, isAdmin) {
-  pendingGoogleAccount = {
-    email: email.trim(),
-    name: name || 'Faculty Member',
-    avatar: avatar || email.substring(0, 2).toUpperCase(),
-    isAdmin: Boolean(isAdmin)
-  };
-
-  const nameEl = document.getElementById('google-selected-name');
-  const emailEl = document.getElementById('google-selected-email');
-  const avatarEl = document.getElementById('google-selected-avatar');
-
-  if (nameEl) nameEl.innerText = pendingGoogleAccount.name;
-  if (emailEl) emailEl.innerText = pendingGoogleAccount.email;
-  if (avatarEl) avatarEl.innerText = pendingGoogleAccount.avatar;
-
-  switchGoogleModalStep('password');
-}
-
-function toggleGooglePasswordVisibility() {
-  const pwdInput = document.getElementById('google-auth-password');
-  const checkbox = document.getElementById('google-show-pwd-checkbox');
-  if (pwdInput && checkbox) {
-    pwdInput.type = checkbox.checked ? 'text' : 'password';
-  }
-}
-
-async function handleGooglePasswordSubmit(event) {
-  if (event) event.preventDefault();
-  const pwdInput = document.getElementById('google-auth-password');
-  const errorBox = document.getElementById('google-password-error');
-  const password = pwdInput ? pwdInput.value : '';
-
-  if (errorBox) {
-    errorBox.classList.add('hidden');
-    errorBox.innerText = '';
-  }
-
-  if (!password || password.trim().length === 0) {
-    if (errorBox) {
-      errorBox.innerText = 'Please enter your password to sign in.';
-      errorBox.classList.remove('hidden');
-    }
-    if (pwdInput) pwdInput.focus();
-    return;
-  }
-
-  if (!pendingGoogleAccount) {
-    closeGoogleAccountModal();
-    return;
-  }
-
-  try {
-    const res = await API.googleLogin({
-      email: pendingGoogleAccount.email,
-      name: pendingGoogleAccount.name,
-      password: password
-    });
-
-    closeGoogleAccountModal();
-
-    currentUser = res.user;
-    API.setUserId(currentUser.id);
-    updateUserUI();
-
-    if (res.requiresOnboarding || !currentUser.onboarded) {
-      openOnboardingModal(currentUser);
-    } else {
-      navigateTo('dashboard');
-    }
-  } catch (err) {
-    if (errorBox) {
-      errorBox.innerText = 'Authentication error: ' + (err.message || 'Invalid credentials.');
-      errorBox.classList.remove('hidden');
-    } else {
-      alert('Authentication failed: ' + err.message);
-    }
-  }
-}
-
-function closeGoogleAccountModal() {
-  const modal = document.getElementById('google-account-modal');
-  if (modal) modal.classList.add('hidden');
-  pendingGoogleAccount = null;
-}
-
-function openCustomGoogleEmailPrompt() {
-  const email = prompt('Sign in with Google Workspace:\nEnter your institutional email address (@igdtuw.ac.in):', 'faculty@igdtuw.ac.in');
-  if (email && email.trim()) {
-    const cleanEmail = email.trim();
-    const namePart = cleanEmail.split('@')[0].replace(/[^a-zA-Z]/g, ' ');
-    const formattedName = namePart ? namePart.charAt(0).toUpperCase() + namePart.slice(1) : 'Faculty Member';
-    const avatar = cleanEmail.substring(0, 2).toUpperCase();
-    const isAdmin = cleanEmail.toLowerCase().includes('aditya') || cleanEmail.toLowerCase().includes('arun');
-    handleGoogleAccountSelection(cleanEmail, formattedName, avatar, isAdmin);
-  }
-}
-
 // Logout
-function logoutUser() {
+async function logoutUser() {
+  try {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
+  } catch (e) {}
   API.setUserId(null);
   currentUser = null;
   localStorage.removeItem('meetflow_user_id');
@@ -2272,11 +2032,6 @@ function setupEventListeners() {
   const onboardForm = document.getElementById('onboarding-form');
   if (onboardForm) {
     onboardForm.addEventListener('submit', submitOnboardingForm);
-  }
-
-  const loginForm = document.getElementById('email-login-form');
-  if (loginForm) {
-    loginForm.addEventListener('submit', handleEmailLogin);
   }
 }
 

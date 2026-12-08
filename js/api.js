@@ -3,116 +3,22 @@
  * Includes Dual-Mode Resilient Fallback for Standalone Vercel Deployments
  */
 
-// Initial Seed Database for local fallback
-// Initial Seed Database for local fallback with institutional grouping
-const INITIAL_STAFF = [
-  // 1. Vice Chancellor & Deans
-  { id: 'usr_vc', name: 'Prof. (Dr.) Amita Dev', email: 'vc@igdtuw.ac.in', role: 'organizer', category: 'vc_deans', designation: 'Hon’ble Vice Chancellor', department: 'Executive Directorate', empId: 'IGDTUW-VC-001', cabin: 'VC Secretariat, Main Building', gcalSynced: true, timetableUploaded: true, avatar: 'AD', status_label: 'Available' },
-  { id: 'usr_ananya', name: 'Prof. Ananya Roy', email: 'ananya.roy@igdtuw.ac.in', role: 'organizer', category: 'vc_deans', designation: 'Dean of Academic Affairs', department: 'Academic Administration', empId: 'IGDTUW-ADM-005', cabin: 'Dean Office, Main Building', gcalSynced: true, timetableUploaded: true, avatar: 'AR', status_label: 'Available' },
-  { id: 'usr_rksingh', name: 'Prof. R. K. Singh', email: 'rk.singh@igdtuw.ac.in', role: 'organizer', category: 'vc_deans', designation: 'Dean of Student Welfare & Placements', department: 'Student Welfare', empId: 'IGDTUW-ADM-008', cabin: 'DSW Office, Block-A', gcalSynced: true, timetableUploaded: true, avatar: 'RS', status_label: 'Available' },
+// Clean empty defaults — all data is added and saved automatically by authenticated users
+const INITIAL_STAFF = [];
+const INITIAL_TIMETABLE = {};
+const INITIAL_MEETINGS = [];
+const INITIAL_MOM = [];
+const INITIAL_AI_LOGS = [];
 
-  // 2. Heads of Department (HODs)
-  { id: 'usr_sharma', name: 'Dr. Rajesh Sharma', email: 'r.sharma@igdtuw.ac.in', role: 'organizer', category: 'hods', designation: 'Professor & Head of Department (CSE)', department: 'Computer Science & Engineering', empId: 'IGDTUW-CSE-012', cabin: 'Room 302, CSE Block', gcalSynced: true, timetableUploaded: true, avatar: 'RS', status_label: 'Free Now' },
-  { id: 'usr_preeti', name: 'Dr. Preeti Sehrawat', email: 'preeti.s@igdtuw.ac.in', role: 'organizer', category: 'hods', designation: 'Associate Professor & Head of Department (IT)', department: 'Information Technology', empId: 'IGDTUW-IT-003', cabin: 'Room 201, IT Block', gcalSynced: true, timetableUploaded: true, avatar: 'PS', status_label: 'Available' },
-  { id: 'usr_jasdeep', name: 'Dr. Jasdeep Kaur', email: 'jasdeep.k@igdtuw.ac.in', role: 'organizer', category: 'hods', designation: 'Professor & Head of Department (ECE)', department: 'Electronics & Communication Engineering', empId: 'IGDTUW-ECE-002', cabin: 'Room 105, ECE Block', gcalSynced: true, timetableUploaded: true, avatar: 'JK', status_label: 'Available' },
-  { id: 'usr_manoj', name: 'Dr. Manoj Kumar', email: 'manoj.k@igdtuw.ac.in', role: 'organizer', category: 'hods', designation: 'Associate Professor & Head of Department (MAE)', department: 'Mechanical & Automation Engineering', empId: 'IGDTUW-MAE-004', cabin: 'Room 112, MAE Workshop', gcalSynced: true, timetableUploaded: true, avatar: 'MK', status_label: 'Available' },
-
-  // 3. Faculty & Academic Staff
-  { id: 'usr_sneha', name: 'Dr. Sneha Kapoor', email: 'sneha.k@igdtuw.ac.in', role: 'faculty', category: 'faculty', designation: 'Associate Professor', department: 'Computer Science & Engineering', empId: 'IGDTUW-CSE-045', cabin: 'Room 315, CSE Block', gcalSynced: true, timetableUploaded: true, avatar: 'SK', status_label: 'In Class' },
-  { id: 'usr_manpreet', name: 'Dr. Manpreet Singh', email: 'manpreet.s@igdtuw.ac.in', role: 'faculty', category: 'faculty', designation: 'Associate Professor', department: 'Information Technology', empId: 'IGDTUW-IT-022', cabin: 'Room 204, IT Block', gcalSynced: true, timetableUploaded: true, avatar: 'MS', status_label: 'Available' },
-  { id: 'usr_pooja', name: 'Dr. Pooja Rao', email: 'pooja.r@igdtuw.ac.in', role: 'faculty', category: 'faculty', designation: 'Assistant Professor', department: 'Electronics & Communication Engineering', empId: 'IGDTUW-ECE-031', cabin: 'Room 118, ECE Block', gcalSynced: true, timetableUploaded: true, avatar: 'PR', status_label: 'Available' },
-  { id: 'usr_divya', name: 'Dr. Divya Malik', email: 'divya.m@igdtuw.ac.in', role: 'faculty', category: 'faculty', designation: 'Assistant Professor', department: 'Computer Science & Engineering', empId: 'IGDTUW-CSE-058', cabin: 'Room 320, CSE Block', gcalSynced: true, timetableUploaded: true, avatar: 'DM', status_label: 'Available' },
-
-  // 4. University Leadership
-  { id: 'usr_aditya', name: 'Dr. Aditya Verma', email: 'aditya@igdtuw.ac.in', role: 'admin', category: 'faculty', designation: 'Director of IT & Systems', department: 'Computer Science & Engineering', empId: 'IGDTUW-ADM-001', cabin: 'Admin Block, Room 101', gcalSynced: true, timetableUploaded: true, avatar: 'AV', status_label: 'Available' },
-  { id: 'usr_arun', name: 'Dr. Arun Kumar', email: 'arun@igdtuw.ac.in', role: 'admin', category: 'vc_deans', designation: 'Dean of Academic Affairs', department: 'Academic Administration', empId: 'IGDTUW-ADM-002', cabin: 'Admin Block, Room 102', gcalSynced: true, timetableUploaded: true, avatar: 'AK', status_label: 'Available' }
-];
-
-const INITIAL_TIMETABLE = {
-  'usr_sharma': [
-    { day: 'Monday', time: '09:00 - 10:00', course: 'CS301 Distributed Systems', room: 'LH-101', type: 'Lecture' },
-    { day: 'Monday', time: '11:00 - 13:00', course: 'CS391 Systems Lab', room: 'Lab-3', type: 'Lab' },
-    { day: 'Tuesday', time: '10:00 - 11:00', course: 'CS301 Distributed Systems', room: 'LH-101', type: 'Lecture' },
-    { day: 'Wednesday', time: '09:00 - 10:00', course: 'CS402 Cloud Computing', room: 'LH-203', type: 'Lecture' },
-    { day: 'Wednesday', time: '14:00 - 16:00', course: 'Department Council Meeting', room: 'Senate Room', type: 'Meeting' },
-    { day: 'Thursday', time: '11:00 - 12:00', course: 'CS301 Distributed Systems', room: 'LH-101', type: 'Lecture' },
-    { day: 'Friday', time: '10:00 - 12:00', course: 'Research Scholar Mentoring', room: 'Cabin 302', type: 'Mentoring' }
-  ],
-  'usr_aditya': [
-    { day: 'Monday', time: '10:00 - 11:00', course: 'IT Infrastructure Review', room: 'Server Room', type: 'Admin' },
-    { day: 'Wednesday', time: '14:00 - 15:00', course: 'Dean Council Consultation', room: 'Senate Room', type: 'Meeting' }
-  ],
-  'usr_arun': [
-    { day: 'Tuesday', time: '11:00 - 12:00', course: 'Network Security Audit', room: 'Tech Center', type: 'Admin' },
-    { day: 'Thursday', time: '15:00 - 16:00', course: 'Web Services Sync', room: 'Conference Room', type: 'Meeting' }
-  ]
-};
-
-const INITIAL_MEETINGS = [
-  {
-    id: 'mtg_001',
-    title: 'IGDTUW Curriculum & NAAC Review',
-    description: 'Quarterly review of syllabus and lab infrastructure.',
-    organizerId: 'usr_sharma',
-    organizerName: 'Dr. Rajesh Sharma',
-    participants: ['usr_sharma', 'usr_sneha', 'usr_manpreet', 'usr_ananya'],
-    participantNames: ['Dr. Rajesh Sharma', 'Dr. Sneha Kapoor', 'Dr. Manpreet Singh', 'Prof. Ananya Roy'],
-    date: '2026-09-15',
-    start_time: '10:00',
-    duration_minutes: 60,
-    time: '10:00 - 11:00',
-    location: 'Senate Committee Room & Google Meet',
-    status: 'Scheduled',
-    priority: 'High',
-    type: 'Committee',
-    momStatus: 'Draft Ready'
-  },
-  {
-    id: 'mtg_002',
-    title: 'CSE Department Research Colloquium',
-    description: 'Review of PhD proposals and sponsored grants.',
-    organizerId: 'usr_sharma',
-    organizerName: 'Dr. Rajesh Sharma',
-    participants: ['usr_sharma', 'usr_sneha'],
-    participantNames: ['Dr. Rajesh Sharma', 'Dr. Sneha Kapoor'],
-    date: '2026-09-18',
-    start_time: '14:00',
-    duration_minutes: 90,
-    time: '14:00 - 15:30',
-    location: 'Conference Room B',
-    status: 'Scheduled',
-    priority: 'Medium',
-    type: 'Departmental',
-    momStatus: 'Pending'
-  }
-];
-
-const INITIAL_MOM = [
-  {
-    id: 'mom_001',
-    reference_no: 'IGDTUW/CSE/2026/MOM-042',
-    meetingId: 'mtg_001',
-    title: 'IGDTUW Curriculum & NAAC Review',
-    meetingTitle: 'IGDTUW Curriculum & NAAC Review',
-    date: '2026-09-15',
-    time: '10:00 AM - 11:00 AM',
-    status: 'Ready for Approval',
-    author: 'Dr. Rajesh Sharma',
-    attendees: ['Dr. Rajesh Sharma', 'Dr. Sneha Kapoor', 'Dr. Manpreet Singh', 'Prof. Ananya Roy'],
-    decisions: ['Approved new AI/Cloud elective syllabus for Semester VII.', 'Mandated weekly lab log verification.'],
-    summary: 'Comprehensive deliberations on updating syllabus for emerging technologies (AI/Cloud). Lab manuals to be finalized by Oct 1.',
-    actionItems: [
-      { task: 'Finalize OS and AI lab manuals', assignee: 'Dr. Sneha Kapoor', deadline: '2026-10-01', status: 'In Progress' },
-      { task: 'Prepare NAAC Criterion 2 documentation', assignee: 'Dr. Manpreet Singh', deadline: '2026-09-30', status: 'Pending' }
-    ]
-  }
-];
-
-const INITIAL_AI_LOGS = [
-  { id: 'ai_1', timestamp: new Date().toISOString(), task_name: 'Timetable Collision Scan', meeting_id: 'mtg_001', action_taken: 'Evaluated 6 faculty schedules. 0 conflicts.', latency_ms: 38 },
-  { id: 'ai_2', timestamp: new Date(Date.now() - 1000 * 60 * 15).toISOString(), task_name: '30m Meeting Notification Dispatch', meeting_id: 'mtg_001', action_taken: 'Queued automated calendar reminder for 4 participants.', latency_ms: 45 },
-  { id: 'ai_3', timestamp: new Date(Date.now() - 1000 * 60 * 45).toISOString(), task_name: 'MoM Auto-Drafting Engine', meeting_id: 'mtg_001', action_taken: 'Pre-populated agenda items and committee members.', latency_ms: 62 }
-];
+// One-time cleanup of legacy fake seed data in browser localStorage
+(function clearLegacySeedData() {
+  try {
+    if (!localStorage.getItem('meetflow_clean_v2')) {
+      ['meetflow_users', 'meetflow_meetings', 'meetflow_timetables', 'meetflow_mom', 'meetflow_ai_logs', 'meetflow_user_id'].forEach(k => localStorage.removeItem(k));
+      localStorage.setItem('meetflow_clean_v2', '1');
+    }
+  } catch (e) {}
+})();
 
 function getLocalStore(key, fallback) {
   try {
@@ -200,58 +106,25 @@ const API = {
 
     const body = options.body ? JSON.parse(options.body) : {};
 
-    // 1. Auth login
-    if (endpoint === '/auth/login') {
+    // 1. Register/Sync authenticated Google user into local store
+    if (endpoint === '/auth/sync-google-user') {
       const email = (body.email || '').trim().toLowerCase();
-      const password = (body.password || '').trim();
-      if (!email) {
-        throw new Error('Please enter your institutional email.');
-      }
-      if (!password) {
-        throw new Error('Password is required to sign in.');
-      }
-      let user = users.find(u => u.email.toLowerCase() === email);
+      if (!email) throw new Error('Authenticated email required.');
+      let user = users.find(u => u.email && u.email.toLowerCase() === email);
       if (!user) {
-        const namePart = email.split('@')[0].replace(/[^a-zA-Z]/g, ' ');
-        const formattedName = namePart ? namePart.charAt(0).toUpperCase() + namePart.slice(1) : 'IGDTUW Faculty';
-        const isAdmin = email.includes('aditya') || email.includes('arun');
+        const namePart = email.split('@')[0].replace(/[._]/g, ' ');
+        const displayName = body.name || namePart.replace(/\b\w/g, c => c.toUpperCase());
+        const isAdmin = email === 'aadityakumar150906@gmail.com' || email.includes('aditya');
         user = {
-          id: 'usr_' + Date.now(),
-          name: formattedName,
-          email: body.email.trim(),
+          id: 'usr_' + email.replace(/[^a-z0-9]/gi, '_'),
+          name: displayName,
+          email: email,
+          avatar: body.picture || displayName.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase(),
           role: isAdmin ? 'admin' : 'faculty',
-          designation: isAdmin ? 'University System Administrator' : 'Assistant Professor',
-          department: 'Computer Science & Engineering',
-          empId: 'IGDTUW-FAC-' + Math.floor(100 + Math.random() * 900),
-          cabin: 'Faculty Block',
-          gcalSynced: true,
-          timetableUploaded: false,
-          status_label: 'Available',
-          onboarded: false
-        };
-        users.push(user);
-        setLocalStore('users', users);
-        return { success: true, user, requiresOnboarding: true };
-      }
-      return { success: true, user, requiresOnboarding: !user.onboarded && user.role !== 'admin' };
-    }
-
-    // 2. Google OAuth
-    if (endpoint === '/auth/google') {
-      const email = (body.email || 'aditya@igdtuw.ac.in').toLowerCase();
-      const name = body.name || 'Aditya (Admin)';
-      let user = users.find(u => u.email.toLowerCase() === email);
-      if (!user) {
-        const isAdmin = email.includes('aditya') || email.includes('arun') || name.toLowerCase().includes('aditya') || name.toLowerCase().includes('arun');
-        user = {
-          id: 'usr_' + Date.now(),
-          name,
-          email: body.email || email,
-          role: isAdmin ? 'admin' : 'faculty',
-          designation: isAdmin ? 'University System Administrator' : 'Associate Professor',
-          department: 'Computer Science & Engineering',
-          empId: 'IGDTUW-FAC-' + Math.floor(100 + Math.random() * 900),
-          cabin: 'Room 304, CSE Block',
+          designation: isAdmin ? 'System Administrator' : 'Faculty Member',
+          department: 'IGDTUW',
+          empId: '',
+          cabin: '',
           gcalSynced: true,
           timetableUploaded: false,
           status_label: 'Available',
@@ -259,7 +132,6 @@ const API = {
         };
         users.push(user);
         setLocalStore('users', users);
-        return { success: true, user, requiresOnboarding: !isAdmin };
       }
       return { success: true, user, requiresOnboarding: !user.onboarded && user.role !== 'admin' };
     }
@@ -534,12 +406,9 @@ const API = {
     return { success: true, message: 'Operation executed' };
   },
 
-  // Auth
-  emailLogin(payload) {
-    return this.request('/auth/login', { method: 'POST', body: JSON.stringify(payload) });
-  },
-  googleLogin(payload) {
-    return this.request('/auth/google', { method: 'POST', body: JSON.stringify(payload) });
+  // Auth (Authentic Google OAuth Session)
+  syncGoogleUser(payload) {
+    return this.localFallback('/auth/sync-google-user', { method: 'POST', body: JSON.stringify(payload) });
   },
   completeOnboarding(payload) {
     return this.request('/auth/onboard', { method: 'POST', body: JSON.stringify(payload) });
