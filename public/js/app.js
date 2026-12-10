@@ -449,7 +449,7 @@ async function handleTimetableFileUpload(inputElement) {
   const file = inputElement.files[0];
   const formData = new FormData();
   formData.append('file', file);
-  formData.append('userId', currentUser ? currentUser.id : 'usr_sharma');
+  formData.append('userId', currentUser ? currentUser.id : '');
 
   const statusEl = document.getElementById('tt-upload-status');
   if (statusEl) {
@@ -475,44 +475,9 @@ async function handleTimetableFileUpload(inputElement) {
   }
 }
 
-// 3. Create Meeting 5-Step Wizard Flow
-let agendaItemsList = [
-  {
-    title: 'OS lab restructuring & syllabus alignment',
-    subAgendas: [
-      'Review hardware kit requisitions for semester 4',
-      'Align continuous evaluation weightages'
-    ]
-  },
-  {
-    title: 'NAAC Metric 2.3 SSR documentation review',
-    subAgendas: [
-      'Collect peer feedback and course exit surveys',
-      'Verify digital pedagogical aids in CSE labs'
-    ]
-  }
-];
-
-let externalParticipants = [
-  {
-    title: 'Prof.',
-    name: 'Geeta Sikka',
-    designation: 'Professor',
-    department: 'Department of Computer Science & Engineering',
-    university: 'National Institute of Technology, Delhi',
-    email: 'geetasikka@nitdelhi.ac.in',
-    role: 'Member'
-  },
-  {
-    title: 'Prof.',
-    name: 'Brajesh Kumar',
-    designation: 'Professor',
-    department: 'Department of Electronics & Communication Engineering',
-    university: 'National Institute of Technology, Kurukshetra',
-    email: 'brajesh@nitkkr.ac.in',
-    role: 'Member'
-  }
-];
+// 3. Create Meeting 5-Step Wizard Flow (clean empty defaults)
+let agendaItemsList = [];
+let externalParticipants = [];
 
 function goToWizardStep(step) {
   currentWizardStep = step;
@@ -887,14 +852,15 @@ function updateSelectedCountBadge() {
 }
 
 async function loadAvailabilityMatrix() {
-  const targetDate = document.getElementById('meet-date').value || '2026-09-15';
+  const targetDate = document.getElementById('meet-date').value || new Date().toISOString().split('T')[0];
   const duration = document.getElementById('meet-duration').value || '60';
+  const targetTime = document.getElementById('meet-time').value || '10:00';
 
   const container = document.getElementById('availability-matrix-container');
   container.innerHTML = `<div class="p-8 text-center text-xs text-slate-500"><span class="animate-spin text-lg">⏳</span><br>Overlaying faculty timetables and Google Calendar commitments for ${targetDate}...</div>`;
 
   try {
-    const data = await API.checkAvailability(selectedStaffIds, targetDate, duration);
+    const data = await API.checkAvailability(selectedStaffIds, targetDate, duration, targetTime);
     currentAvailabilityData = data;
     renderMatrixTable(data);
   } catch (err) {
@@ -904,20 +870,21 @@ async function loadAvailabilityMatrix() {
 
 function renderMatrixTable(data) {
   const container = document.getElementById('availability-matrix-container');
-  
+  const gridStyle = `grid-template-columns: 160px repeat(${data.slots.length}, minmax(85px, 1fr));`;
+
   let headerHtml = `
-    <div class="grid grid-cols-9 bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-700 text-center py-2.5">
-      <div class="text-left pl-3 text-slate-500">IGDTUW Faculty</div>
-      ${data.slots.map(s => `<div>${s.label}</div>`).join('')}
+    <div class="grid bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-700 text-center py-2.5" style="${gridStyle}">
+      <div class="text-left pl-3 text-slate-500">Faculty</div>
+      ${data.slots.map(s => `<div class="${s.isUserSuggested ? 'text-[#0B2B26] bg-[#DAF1DE]/60 rounded px-1' : ''}">${s.label}${s.isUserSuggested ? '<span class="block text-[9px] text-[#163832]">★ Selected</span>' : ''}</div>`).join('')}
     </div>
   `;
 
   let rowsHtml = data.matrix.map(row => {
     return `
-      <div class="grid grid-cols-9 border-b border-slate-100 text-xs items-center text-center py-2 hover:bg-slate-50/40">
+      <div class="grid border-b border-slate-100 text-xs items-center text-center py-2 hover:bg-slate-50/40" style="${gridStyle}">
         <div class="text-left pl-3">
           <span class="font-bold text-slate-900 block truncate">${row.user.name}</span>
-          <span class="text-[10px] text-slate-400 truncate block">${row.user.department}</span>
+          <span class="text-[10px] text-slate-400 truncate block">${row.user.department || ''}</span>
         </div>
         ${row.slots.map(slot => `
           <div class="p-1">
@@ -931,7 +898,7 @@ function renderMatrixTable(data) {
   }).join('');
 
   let consensusHtml = `
-    <div class="grid grid-cols-9 bg-slate-100 font-bold border-t border-slate-200 py-2.5 text-center text-xs">
+    <div class="grid bg-slate-100 font-bold border-t border-slate-200 py-2.5 text-center text-xs" style="${gridStyle}">
       <div class="text-left pl-3 text-indigo-900 font-extrabold uppercase text-[11px]">Consensus</div>
       ${data.consensus.map(c => `
         <div class="p-0.5">
@@ -2359,7 +2326,7 @@ async function renderCalendarScreen() {
 
   try {
     // Master Calendar shows strictly the logged-in faculty's personal timetable
-    const personalUserId = currentUser ? currentUser.id : 'usr_sharma';
+    const personalUserId = currentUser ? currentUser.id : '';
 
     const [timetableRes, meetingsRes, calRes] = await Promise.all([
       API.getTimetable(personalUserId),
@@ -2414,11 +2381,19 @@ async function renderCalendarScreen() {
         // 1. Check timetable class
         const ttMatch = timetable.find(t => t.day && t.day.toLowerCase() === day.toLowerCase() && t.time && t.time.includes(slot.start));
         
-        // 2. Check scheduled meeting
-        const mtgMatch = (day === 'Tuesday' && slot.start === '10:00') ? meetings[0] : null;
+        // 2. Check scheduled meeting by matching weekday & start hour
+        const mtgMatch = meetings.find(m => {
+          if (!m.date || !m.start_time) return false;
+          const mDay = new Date(m.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' });
+          return mDay.toLowerCase() === day.toLowerCase() && m.start_time.startsWith(slot.start.slice(0, 2));
+        }) || null;
 
         // 3. Check Google Calendar event
-        const gcalMatch = (day === 'Wednesday' && slot.start === '14:00') ? { title: 'Senate Committee Consultation', room: 'Senate Room' } : null;
+        const gcalMatch = calEvents.find(ev => {
+          if (!ev.start) return false;
+          const evDay = new Date(ev.start).toLocaleDateString('en-US', { weekday: 'long' });
+          return evDay.toLowerCase() === day.toLowerCase() && ev.start.includes(slot.start);
+        }) || null;
 
         if (ttMatch) {
           tableHtml += `

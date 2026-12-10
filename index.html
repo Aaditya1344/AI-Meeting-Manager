@@ -439,11 +439,11 @@
           <div class="grid grid-cols-2 gap-4 text-xs">
             <div class="col-span-2">
               <label class="block font-bold text-slate-700 mb-1">Meeting Title *</label>
-              <input type="text" id="meet-title" value="IGDTUW Curriculum & NAAC Review" class="w-full p-2.5 rounded-xl border border-slate-300 font-medium">
+              <input type="text" id="meet-title" placeholder="e.g. Department Council Review" class="w-full p-2.5 rounded-xl border border-slate-300 font-medium">
             </div>
             <div>
               <label class="block font-bold text-slate-700 mb-1">Meeting Date *</label>
-              <input type="date" id="meet-date" value="2026-09-15" class="w-full p-2.5 rounded-xl border border-slate-300">
+              <input type="date" id="meet-date" class="w-full p-2.5 rounded-xl border border-slate-300">
             </div>
             <div>
               <label class="block font-bold text-slate-700 mb-1">Target Start Time</label>
@@ -452,6 +452,8 @@
             <div>
               <label class="block font-bold text-slate-700 mb-1">Duration</label>
               <select id="meet-duration" class="w-full p-2.5 rounded-xl border border-slate-300">
+                <option value="15">15 minutes</option>
+                <option value="30">30 minutes</option>
                 <option value="60" selected>60 minutes</option>
                 <option value="90">90 minutes</option>
               </select>
@@ -1023,67 +1025,17 @@
           </div>
         </div>
 
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs divide-y divide-slate-100 text-xs overflow-hidden">
-          <!-- Notification 1: 30-min meeting reminder -->
-          <div class="p-4 flex items-start gap-3.5 hover:bg-slate-50/80 transition">
-            <div class="w-10 h-10 rounded-xl bg-amber-50 border border-amber-200 text-amber-600 flex items-center justify-center font-bold shrink-0 text-base">
-              🔔
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-bold text-slate-900">Upcoming Meeting in 30 Minutes</span>
-                <span class="text-[10px] text-slate-400 font-mono-code">10:00 AM Today</span>
-              </div>
-              <p class="text-slate-600 mt-1"><strong>Curriculum & NAAC Review 2026</strong> is starting shortly in Conference Room B / Senate Room.</p>
-              <div class="mt-2.5 flex items-center gap-2">
-                <button onclick="navigateTo('my-meetings')" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">View Meeting</button>
-                <a href="https://meet.google.com" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-1.5 rounded-lg text-xs transition">Join Google Meet</a>
-              </div>
-            </div>
-          </div>
-
-          <!-- Notification 2: MoM Ready for review -->
-          <div class="p-4 flex items-start gap-3.5 hover:bg-slate-50/80 transition">
-            <div class="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-200 text-indigo-600 flex items-center justify-center font-bold shrink-0 text-base">
-              📝
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-bold text-slate-900">AI MoM Draft Generated & Ready for Review</span>
-                <span class="text-[10px] text-slate-400 font-mono-code">Yesterday, 4:30 PM</span>
-              </div>
-              <p class="text-slate-600 mt-1">Autonomous AI Agent has processed the minutes for <em>Computer Science Departmental Board Meeting</em>. Please review and sign digitally.</p>
-              <div class="mt-2.5 flex items-center gap-2">
-                <button onclick="navigateTo('mom-editor')" class="bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 font-bold px-3 py-1.5 rounded-lg text-xs transition">Review & Sign MoM</button>
-              </div>
-            </div>
-          </div>
-
-          <!-- Notification 3: Google Workspace Sync -->
-          <div class="p-4 flex items-start gap-3.5 hover:bg-slate-50/80 transition">
-            <div class="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-600 flex items-center justify-center font-bold shrink-0 text-base">
-              📅
-            </div>
-            <div class="flex-1 min-w-0">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-bold text-slate-900">Google Calendar & Timetable Synchronized</span>
-                <span class="text-[10px] text-slate-400 font-mono-code">2 hours ago</span>
-              </div>
-              <p class="text-slate-600 mt-1">All semester teaching schedules and institutional meetings have been synchronized with your IGDTUW Google Workspace account.</p>
-              <div class="mt-2.5 flex items-center gap-2">
-                <button onclick="navigateTo('calendar')" class="bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-3 py-1.5 rounded-lg text-xs transition">View Master Calendar</button>
-              </div>
-            </div>
-          </div>
+        <div id="notifications-list-container" class="bg-white rounded-2xl border border-slate-200 shadow-xs divide-y divide-slate-100 text-xs overflow-hidden">
+          <div class="p-8 text-center text-slate-400 font-medium">No new notifications. Meeting alerts, reminders, and MoM updates will appear here.</div>
         </div>
       </section>
 
       <!-- SCREEN 7: MEETING DETAILS -->
       <section id="screen-meeting-details" class="hidden p-6 space-y-6">
         <div class="bg-white rounded-2xl border border-slate-200 p-6 text-xs">
-          <h2 class="text-lg font-bold text-slate-900 mb-2">Meeting Record: IGDTUW Curriculum & NAAC Review</h2>
-          <p class="text-slate-600">Location: Senate Committee Room • Date: 15 Sept 2026, 10:00 AM</p>
-          <button onclick="navigateTo('mom-editor')" class="mt-3 bg-indigo-600 text-white px-4 py-2 rounded-xl font-bold">Open Pre-filled MoM Template</button>
+          <h2 class="text-lg font-bold text-slate-900 mb-2">Meeting Record</h2>
+          <p class="text-slate-600">Select a meeting from My Meetings to view details or draft Minutes of Meeting.</p>
+          <button onclick="navigateTo('my-meetings')" class="mt-3 bg-[#163832] text-white px-4 py-2 rounded-xl font-bold cursor-pointer">View My Meetings</button>
         </div>
       </section>
 

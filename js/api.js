@@ -13,9 +13,9 @@ const INITIAL_AI_LOGS = [];
 // One-time cleanup of legacy fake seed data and stale Render API URL in browser localStorage
 (function clearLegacySeedData() {
   try {
-    if (!localStorage.getItem('meetflow_clean_v3')) {
+    if (!localStorage.getItem('meetflow_clean_v4')) {
       ['meetflow_users', 'meetflow_meetings', 'meetflow_timetables', 'meetflow_mom', 'meetflow_ai_logs', 'meetflow_user_id', 'meetflow_api_url'].forEach(k => localStorage.removeItem(k));
-      localStorage.setItem('meetflow_clean_v3', '1');
+      localStorage.setItem('meetflow_clean_v4', '1');
     }
   } catch (e) {}
 })();
@@ -181,12 +181,12 @@ const API = {
 
     // 6. Timetable
     if (endpoint.startsWith('/timetable')) {
-      const userId = this.currentUserId || 'usr_sharma';
-      return { success: true, timetable: timetables[userId] || timetables['usr_sharma'] || [] };
+      const userId = uid;
+      return { success: true, timetable: timetables[userId] || [] };
     }
 
     if (endpoint === '/timetable/entry') {
-      const userId = this.currentUserId || 'usr_sharma';
+      const userId = uid;
       if (!timetables[userId]) timetables[userId] = [];
       timetables[userId].push(body);
       setLocalStore('timetables', timetables);
@@ -195,13 +195,14 @@ const API = {
 
     // 7. Calendar
     if (endpoint === '/calendar/events') {
+      const userMeetings = meetings.filter(m => !m.ownerId || m.ownerId === uid);
       return {
         success: true,
-        events: [
-          { title: 'Curriculum & NAAC Review', start: '2026-09-15T10:00:00', end: '2026-09-15T11:00:00', type: 'meeting' },
-          { title: 'CS301 Distributed Systems Lecture', start: '2026-09-15T11:00:00', end: '2026-09-15T12:00:00', type: 'class' },
-          { title: 'Research Colloquium', start: '2026-09-18T14:00:00', end: '2026-09-18T15:30:00', type: 'meeting' }
-        ]
+        events: userMeetings.map(m => ({
+          title: m.title,
+          start: (m.date || '') + 'T' + (m.start_time || '10:00') + ':00',
+          type: 'meeting'
+        }))
       };
     }
 
@@ -216,65 +217,129 @@ const API = {
 
     if (endpoint === '/meetings/check-availability' || endpoint === '/meetings/availability') {
       const targetStaff = users.filter(u => (body.participantIds || []).includes(u.id));
-      const slots = [
-        { start: '09:00', end: '10:00', label: '09:00 - 10:00' },
-        { start: '10:00', end: '11:00', label: '10:00 - 11:00' },
-        { start: '11:00', end: '12:00', label: '11:00 - 12:00' },
-        { start: '12:00', end: '13:00', label: '12:00 - 13:00' },
-        { start: '14:00', end: '15:00', label: '14:00 - 15:00' },
-        { start: '15:00', end: '16:00', label: '15:00 - 16:00' },
-        { start: '16:00', end: '17:00', label: '16:00 - 17:00' },
-        { start: '17:00', end: '18:00', label: '17:00 - 18:00' }
-      ];
+      const evalStaff = targetStaff.length > 0 ? targetStaff : users.filter(u => u.id === uid);
+      const durationMins = Math.max(15, parseInt(body.duration, 10) || 60);
+      const targetDate = body.targetDate || new Date().toISOString().split('T')[0];
+      const targetWeekday = new Date(targetDate + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' }).toLowerCase();
+      const targetTime = (body.targetTime || '').trim();
 
-      const matrix = (targetStaff.length ? targetStaff : users.slice(0, 4)).map(u => ({
-        user: u,
-        slots: slots.map(s => {
-          const isBusy = (u.id === 'usr_sneha' && s.start === '11:00') || (u.id === 'usr_sharma' && s.start === '09:00');
-          return {
-            slot: s.label,
-            status: isBusy ? 'Busy' : 'Free',
-            badgeClass: isBusy ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800',
-            detail: isBusy ? 'Lecture scheduled in LH-101' : 'Available for meetings'
-          };
-        })
-      }));
+      const toMins = (hhmm) => {
+        const parts = String(hhmm || '09:00').split(':').map(Number);
+        return (parts[0] || 0) * 60 + (parts[1] || 0);
+      };
+      const toHHMM = (mins) => {
+        const h = Math.floor(mins / 60) % 24;
+        const m = mins % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+      };
+      const to12Hr = (mins) => {
+        const h24 = Math.floor(mins / 60) % 24;
+        const m = mins % 60;
+        const ampm = h24 >= 12 ? 'PM' : 'AM';
+        const h12 = h24 % 12 || 12;
+        return h12 + ':' + String(m).padStart(2, '0') + ' ' + ampm;
+      };
 
-      const consensus = slots.map(s => {
-        const isOptimal = s.start === '10:00' || s.start === '14:00';
+      const baseStarts = ['09:00', '10:00', '11:00', '12:00', '14:00', '15:00', '16:00', '17:00'];
+      const candidateStarts = targetTime && !baseStarts.includes(targetTime)
+        ? [targetTime, ...baseStarts]
+        : baseStarts;
+
+      const slots = candidateStarts.map(st => {
+        const sM = toMins(st);
+        const eM = sM + durationMins;
         return {
-          slot: s.label,
-          statusText: isOptimal ? '100% Free' : '75% Free',
-          badgeClass: isOptimal ? 'bg-emerald-200 text-emerald-900 border-emerald-300' : 'bg-amber-100 text-amber-900 border-amber-300'
+          start: st,
+          end: toHHMM(eM),
+          label: `${st} - ${toHHMM(eM)}`,
+          label12: `${to12Hr(sM)} – ${to12Hr(eM)}`,
+          isUserSuggested: Boolean(targetTime && st === targetTime)
         };
       });
 
-      const recommendations = [
-        {
-          start: '10:00',
-          timeRange: '10:00 AM – 11:00 AM',
-          stars: '★★★★★',
-          title: 'Optimal Institutional Slot',
-          matchScore: '100%',
-          reasons: ['All selected staff members free of teaching commitments', 'Post-morning lecture window', 'Room 302 & Senate Room available']
-        },
-        {
-          start: '14:00',
-          timeRange: '02:00 PM – 03:00 PM',
-          stars: '★★★★☆',
-          title: 'Post-Lunch Window',
-          matchScore: '100%',
-          reasons: ['Zero Google Calendar collisions across all participants', 'Preferred departmental discussion slot']
-        },
-        {
-          start: '16:00',
-          timeRange: '04:00 PM – 05:00 PM',
-          stars: '★★★★☆',
-          title: 'Evening Research Slot',
-          matchScore: '80%',
-          reasons: ['Dr. Sneha available after lab hours', 'Hybrid Google Meet link auto-generated']
-        }
-      ];
+      const overlaps = (aStart, aEnd, bStart, bEnd) => aStart < bEnd && bStart < aEnd;
+
+      const matrix = evalStaff.map(u => {
+        const userTt = timetables[u.id] || [];
+        return {
+          user: u,
+          slots: slots.map(s => {
+            const sM = toMins(s.start);
+            const eM = toMins(s.end);
+
+            const busyTt = userTt.find(t => {
+              if (!t.day || t.day.toLowerCase() !== targetWeekday || !t.time) return false;
+              const [t1, t2] = t.time.split('-').map(x => x.trim());
+              const bStart = toMins(t1);
+              const bEnd = t2 ? toMins(t2) : bStart + 60;
+              return overlaps(sM, eM, bStart, bEnd);
+            });
+
+            const busyMtg = meetings.find(m => {
+              if (m.date !== targetDate) return false;
+              const inMtg = m.ownerId === u.id || (m.participants || []).includes(u.id);
+              if (!inMtg) return false;
+              const bStart = toMins(m.start_time || '10:00');
+              const bEnd = bStart + (Number(m.duration_minutes) || 60);
+              return overlaps(sM, eM, bStart, bEnd);
+            });
+
+            const isBusy = Boolean(busyTt || busyMtg);
+            const detail = busyTt
+              ? `${busyTt.course || 'Class'} (${busyTt.room || 'Room'})`
+              : (busyMtg ? `Meeting: ${busyMtg.title}` : 'Available for meeting');
+
+            return {
+              slot: s.label,
+              status: isBusy ? 'Busy' : 'Free',
+              badgeClass: isBusy ? 'bg-rose-100 text-rose-800' : 'bg-emerald-100 text-emerald-800',
+              detail
+            };
+          })
+        };
+      });
+
+      const consensus = slots.map((s, idx) => {
+        const total = matrix.length || 1;
+        const freeCount = matrix.filter(r => r.slots[idx].status === 'Free').length;
+        const pct = Math.round((freeCount / total) * 100);
+        return {
+          slot: s.label,
+          pct,
+          freeCount,
+          total,
+          statusText: pct === 100 ? '100% Free' : `${pct}% Free`,
+          badgeClass: pct === 100
+            ? 'bg-emerald-200 text-emerald-900 border-emerald-300'
+            : (pct >= 50 ? 'bg-amber-100 text-amber-900 border-amber-300' : 'bg-rose-100 text-rose-900 border-rose-300')
+        };
+      });
+
+      // Build recommendations: prioritize user's suggested slot if 100% free, then other 100% free slots
+      const ranked = slots
+        .map((s, idx) => ({ slot: s, cons: consensus[idx] }))
+        .sort((a, b) => {
+          if (b.cons.pct !== a.cons.pct) return b.cons.pct - a.cons.pct;
+          if (a.slot.isUserSuggested !== b.slot.isUserSuggested) return a.slot.isUserSuggested ? -1 : 1;
+          return 0;
+        });
+
+      const recommendations = ranked.slice(0, 4).map(({ slot, cons }) => ({
+        start: slot.start,
+        end: slot.end,
+        timeRange: `${slot.label12} (${durationMins} mins)`,
+        stars: cons.pct === 100 ? '★★★★★' : (cons.pct >= 75 ? '★★★★☆' : '★★★☆☆'),
+        title: slot.isUserSuggested
+          ? (cons.pct === 100 ? 'Your Selected Time' : 'Your Selected Time (Partial)')
+          : (cons.pct === 100 ? 'Optimal Slot' : 'Available Window'),
+        matchScore: `${cons.pct}%`,
+        reasons: [
+          cons.pct === 100
+            ? `All ${cons.total} selected member(s) are free from ${slot.label12}`
+            : `${cons.freeCount} of ${cons.total} selected member(s) are free from ${slot.label12}`,
+          `Duration: ${durationMins} minutes (${slot.label})`
+        ]
+      }));
 
       return {
         success: true,
@@ -333,20 +398,19 @@ const API = {
     if (endpoint === '/mom/generate') {
       const newMom = {
         id: 'mom_' + Date.now(),
-        reference_no: 'IGDTUW/CSE/2026/MOM-' + Math.floor(100 + Math.random() * 900),
-        meetingId: body.meetingId || 'mtg_001',
-        title: body.meetingTitle || 'IGDTUW Academic Review',
-        meetingTitle: body.meetingTitle || 'IGDTUW Academic Review',
+        ownerId: uid,
+        reference_no: '',
+        meetingId: body.meetingId || '',
+        title: body.meetingTitle || 'Meeting Minutes',
+        meetingTitle: body.meetingTitle || 'Meeting Minutes',
         date: new Date().toISOString().split('T')[0],
-        time: '10:00 AM - 11:00 AM',
+        time: '',
         status: 'Draft Ready',
-        author: users.find(u => u.id === this.currentUserId)?.name || 'Dr. Rajesh Sharma',
-        attendees: ['Dr. Rajesh Sharma', 'Dr. Sneha Kapoor', 'Prof. Ananya Roy'],
-        decisions: ['Approved revised curriculum benchmarks for NAAC compliance.'],
-        summary: 'AI Generated Draft: The committee reviewed course progress and finalized accreditation milestones.',
-        actionItems: [
-          { task: 'Publish revised course structure', assignee: 'Dr. Sneha Kapoor', deadline: '2026-10-15', status: 'In Progress' }
-        ]
+        author: users.find(u => u.id === uid)?.name || 'Organizer',
+        attendees: [],
+        decisions: [],
+        summary: '',
+        actionItems: []
       };
       momList.unshift(newMom);
       setLocalStore('mom', momList);
@@ -548,10 +612,10 @@ const API = {
     }
     return res;
   },
-  checkAvailability(participantIds, targetDate, duration) {
+  checkAvailability(participantIds, targetDate, duration, targetTime) {
     return this.request('/meetings/check-availability', {
       method: 'POST',
-      body: JSON.stringify({ participantIds, targetDate, duration })
+      body: JSON.stringify({ participantIds, targetDate, duration, targetTime })
     });
   },
   async createMeeting(meetingData) {
