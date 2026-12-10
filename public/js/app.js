@@ -2517,6 +2517,7 @@ if (typeof window !== 'undefined') {
 // Notification Bell Read State Controller
 async function refreshNotificationBadge() {
   const badge = document.getElementById('top-notification-badge');
+  const sidebarBadge = document.getElementById('sidebar-notification-badge');
   const pill = document.getElementById('notifications-unread-badge');
   try {
     const res = await API.getNotifications();
@@ -2528,18 +2529,29 @@ async function refreshNotificationBadge() {
       if (unreadCount > 0) badge.classList.remove('hidden');
       else badge.classList.add('hidden');
     }
+    if (sidebarBadge) {
+      sidebarBadge.innerText = unreadCount;
+      if (unreadCount > 0) sidebarBadge.classList.remove('hidden');
+      else sidebarBadge.classList.add('hidden');
+    }
     if (pill) {
       pill.innerText = unreadCount > 0 ? `${unreadCount} New` : '0 Unread';
     }
   } catch (e) {
     if (badge) badge.classList.add('hidden');
+    if (sidebarBadge) sidebarBadge.classList.add('hidden');
   }
 }
 
 async function markAllNotificationsRead(showToast = true) {
   const badge = document.getElementById('top-notification-badge');
+  const sidebarBadge = document.getElementById('sidebar-notification-badge');
   const pill = document.getElementById('notifications-unread-badge');
   if (badge) badge.classList.add('hidden');
+  if (sidebarBadge) {
+    sidebarBadge.innerText = '0';
+    sidebarBadge.classList.add('hidden');
+  }
   if (pill) pill.innerText = '0 Unread';
   try {
     await API.markNotificationsRead();
