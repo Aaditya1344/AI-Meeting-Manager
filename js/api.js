@@ -103,6 +103,7 @@ const API = {
     const aiLogs = getLocalStore('ai_logs', INITIAL_AI_LOGS);
 
     const body = options.body ? JSON.parse(options.body) : {};
+    const uid = this.currentUserId || '';
 
     // 1. Register/Sync authenticated Google user into local store (no default assumptions)
     if (endpoint === '/auth/sync-google-user') {
@@ -287,20 +288,22 @@ const API = {
     if (endpoint === '/meetings/create' || endpoint === '/meetings/schedule') {
       const newMtg = {
         id: 'mtg_' + Date.now(),
+        ownerId: uid,
         title: body.title || 'Staff Meeting',
         description: body.description || '',
-        organizerId: this.currentUserId || 'usr_sharma',
-        organizerName: users.find(u => u.id === this.currentUserId)?.name || 'Dr. Rajesh Sharma',
+        organizerId: uid,
+        organizerName: users.find(u => u.id === uid)?.name || 'Meeting Organizer',
         participants: body.participantIds || body.participants || [],
         participantNames: (body.participantIds || body.participants || []).map(id => users.find(u => u.id === id)?.name || id),
         agendaItems: body.agendaItems || [],
         externalParticipants: body.externalParticipants || [],
         attendance: body.attendance || null,
-        date: body.date || '2026-09-20',
+        date: body.date || new Date().toISOString().split('T')[0],
         start_time: body.start_time || '10:00',
         duration_minutes: body.duration_minutes || 60,
         time: (body.start_time || '10:00') + ' - ' + (body.duration_minutes || 60) + ' mins',
         location: body.location || 'Senate Room',
+        googleMeetLink: (body.googleMeetLink || '').trim(),
         priority: body.priority || 'High',
         status: 'Scheduled',
         type: 'Official',
@@ -311,9 +314,10 @@ const API = {
       return { success: true, meeting: newMtg };
     }
 
-    // 9. MoM
+    // 9. MoM (Isolated per ownerId)
     if (endpoint === '/mom' || endpoint.startsWith('/mom?')) {
-      return { success: true, moms: momList, momList };
+      const userMoms = momList.filter(m => !m.ownerId || m.ownerId === uid);
+      return { success: true, moms: userMoms, momList: userMoms };
     }
 
     if (endpoint.endsWith('/approve')) {
@@ -415,17 +419,43 @@ const API = {
     return { success: true, message: 'Operation executed' };
   },
 
-  // Auth (Authentic Google OAuth Session)
-  syncGoogleUser(payload) {
+  // Supabase DB helper (falls back to null if Supabase env vars not configured)
+  async dbCall(action, payload = null) {
+    try {
+      const res = await fetch('/api/db?action=' + encodeURIComponent(action), {
+        method: payload ? 'POST' : 'GET',
+        credentials: 'include',
+        headers: payload ? { 'Content-Type': 'application/json' } : {},
+        body: payload ? JSON.stringify(payload) : undefined
+      });
+      if (res.ok) {
+        return await res.json();
+      }
+      return null;
+    } catch (e) {
+      return null;
+    }
+  },
+
+  // Auth (Authentic Google OAuth Session + Supabase)
+  async syncGoogleUser(payload) {
+    const dbRes = await this.dbCall('sync_user', payload);
+    if (dbRes && dbRes.user) return dbRes;
     return this.localFallback('/auth/sync-google-user', { method: 'POST', body: JSON.stringify(payload) });
   },
-  updateMemberRole(userId, role) {
+  async updateMemberRole(userId, role) {
+    const dbRes = await this.dbCall('update_role', { targetUserId: userId, role });
+    if (dbRes && dbRes.user) return dbRes;
     return this.localFallback('/admin/update-role', { method: 'POST', body: JSON.stringify({ userId, role }) });
   },
-  completeOnboarding(payload) {
+  async completeOnboarding(payload) {
+    const dbRes = await this.dbCall('update_profile', payload);
+    if (dbRes && dbRes.user) return dbRes;
     return this.request('/auth/onboard', { method: 'POST', body: JSON.stringify(payload) });
   },
-  updateProfile(payload) {
+  async updateProfile(payload) {
+    const dbRes = await this.dbCall('update_profile', payload);
+    if (dbRes && dbRes.user) return dbRes;
     return this.request('/auth/update-profile', { method: 'POST', body: JSON.stringify(payload) });
   },
   getMe() {
@@ -435,17 +465,29 @@ const API = {
     return this.request('/auth/switch-user', { method: 'POST', body: JSON.stringify({ userId }) });
   },
 
-  // Users
-  getStaff() {
+  // Users (Staff Directory)
+  async getStaff() {
+    const dbRes = await this.dbCall('get_staff');
+    if (dbRes && Array.isArray(dbRes.users)) return dbRes;
     return this.request('/users');
   },
   getStaffDetails(id) {
     return this.request('/users/' + id);
   },
 
-  // Timetable
-  getTimetable(userId) {
+  // Timetable (Isolated per user & persisted across logins)
+  async getTimetable(userId) {
+    const dbRes = await this.dbCall('get_timetable');
+    if (dbRes && Array.isArray(dbRes.timetable)) return dbRes;
     return this.request('/timetable?userId=' + (userId || this.currentUserId));
+  },
+  async saveTimetableEntries(entries) {
+    const dbRes = await this.dbCall('save_timetable', { entries });
+    if (dbRes && dbRes.success) return dbRes;
+    const timetables = getLocalStore('timetables', {});
+    timetables[this.currentUserId] = entries;
+    setLocalStore('timetables', timetables);
+    return { success: true, entries };
   },
   async uploadTimetableFile(formData) {
     if (this.baseUrl || window.location.hostname === 'localhost') {
@@ -495,9 +537,16 @@ const API = {
     return this.request('/calendar/sync', { method: 'POST' });
   },
 
-  // Meetings
-  getMeetings(status) {
-    return this.request('/meetings' + (status ? '?status=' + status : ''));
+  // Meetings (Strictly isolated per user)
+  async getMeetings(status) {
+    const dbRes = await this.dbCall('get_meetings');
+    if (dbRes && Array.isArray(dbRes.meetings)) return dbRes;
+    const res = await this.request('/meetings' + (status ? '?status=' + status : ''));
+    const uid = this.currentUserId || '';
+    if (res && Array.isArray(res.meetings)) {
+      res.meetings = res.meetings.filter(m => !m.ownerId || m.ownerId === uid);
+    }
+    return res;
   },
   checkAvailability(participantIds, targetDate, duration) {
     return this.request('/meetings/check-availability', {
@@ -505,11 +554,24 @@ const API = {
       body: JSON.stringify({ participantIds, targetDate, duration })
     });
   },
-  createMeeting(meetingData) {
+  async createMeeting(meetingData) {
+    const dbRes = await this.dbCall('create_meeting', meetingData);
+    if (dbRes && dbRes.meeting) return dbRes;
     return this.request('/meetings/create', {
       method: 'POST',
       body: JSON.stringify(meetingData)
     });
+  },
+  async updateMeetingData(meetingId, updates) {
+    const dbRes = await this.dbCall('update_meeting', { meetingId, ...updates });
+    if (dbRes && dbRes.meeting) return dbRes;
+    const meetings = getLocalStore('meetings', []);
+    const idx = meetings.findIndex(m => m.id === meetingId);
+    if (idx !== -1) {
+      meetings[idx] = { ...meetings[idx], ...updates };
+      setLocalStore('meetings', meetings);
+    }
+    return { success: true };
   },
   getMeetingDetails(id) {
     return this.request('/meetings/' + id);
@@ -518,8 +580,10 @@ const API = {
     return this.request('/meetings/' + id + '/cancel', { method: 'POST' });
   },
 
-  // MoM
-  getMoMs(status) {
+  // MoM (Strictly isolated per user)
+  async getMoMs(status) {
+    const dbRes = await this.dbCall('get_moms');
+    if (dbRes && Array.isArray(dbRes.moms)) return dbRes;
     return this.request('/mom' + (status ? '?status=' + status : ''));
   },
   getMoM(id) {
@@ -528,11 +592,38 @@ const API = {
   updateMoM(id, data) {
     return this.request('/mom/' + id, { method: 'PUT', body: JSON.stringify(data) });
   },
-  approveMoM(id) {
+  async approveMoM(id) {
+    await this.dbCall('update_meeting', { meetingId: id, momStatus: 'Approved & Signed' });
     return this.request('/mom/' + id + '/approve', { method: 'POST' });
+  },
+  async saveMoMRecord(momPayload) {
+    const dbRes = await this.dbCall('save_mom', momPayload);
+    if (dbRes && dbRes.mom) return dbRes;
+    const moms = getLocalStore('mom', []);
+    const idx = moms.findIndex(m => m.id === momPayload.id);
+    const rec = { ...momPayload, ownerId: this.currentUserId || '' };
+    if (idx !== -1) moms[idx] = rec;
+    else moms.unshift(rec);
+    setLocalStore('mom', moms);
+    return { success: true, mom: rec };
   },
   generateMoMFromMeeting(meetingId) {
     return this.request('/mom/generate', { method: 'POST', body: JSON.stringify({ meetingId }) });
+  },
+
+  // Notifications
+  async getNotifications() {
+    const dbRes = await this.dbCall('get_notifications');
+    if (dbRes && Array.isArray(dbRes.notifications)) return dbRes;
+    const readFlag = localStorage.getItem('meetflow_notif_read_' + (this.currentUserId || '')) === '1';
+    return { notifications: [], allRead: readFlag };
+  },
+  async markNotificationsRead() {
+    await this.dbCall('mark_notifications_read', {});
+    try {
+      localStorage.setItem('meetflow_notif_read_' + (this.currentUserId || ''), '1');
+    } catch (e) {}
+    return { success: true };
   },
 
   // AI Activity

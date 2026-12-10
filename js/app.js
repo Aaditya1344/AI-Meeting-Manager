@@ -73,6 +73,8 @@ function updateUserUI() {
   const isAdmin = currentUser.role === 'admin' ||
     currentUser.email.toLowerCase() === 'aadityakumar150906@gmail.com';
 
+  refreshNotificationBadge();
+
   const adminNavGroup = document.getElementById('admin-nav-group');
   if (adminNavGroup) {
     if (isAdmin) {
@@ -145,9 +147,8 @@ function navigateTo(screenId) {
   closeMobileSidebar();
 
   if (screenId === 'admin') {
-    const isAdmin = currentUser && (currentUser.role === 'admin' || 
-      currentUser.email.toLowerCase().includes('aditya') || 
-      currentUser.email.toLowerCase().includes('arun'));
+    const isAdmin = currentUser && (currentUser.role === 'admin' ||
+      currentUser.email.toLowerCase() === 'aadityakumar150906@gmail.com');
     if (!isAdmin) {
       alert('Access Denied: The Admin Control Panel is strictly restricted to authorized system administrators.');
       return;
@@ -247,6 +248,9 @@ async function loadScreenData(screenId) {
         break;
       case 'mom':
         await renderMoMScreen();
+        break;
+      case 'notifications':
+        await markAllNotificationsRead(false);
         break;
       case 'admin':
         await renderAdminScreen();
@@ -411,9 +415,11 @@ async function renderDashboard() {
                 <button onclick="openMoMEditorForMeeting('${m.id}')" class="px-3 py-1.5 text-xs font-bold text-[#051F20] bg-[#DAF1DE] hover:bg-[#8EB69B]/30 border border-[#8EB69B] rounded-xl transition cursor-pointer">
                   Draft MoM
                 </button>
-                <a href="${m.googleMeetLink || 'https://meet.google.com'}" target="_blank" class="px-3 py-1.5 text-xs font-bold text-white bg-[#163832] hover:bg-[#0B2B26] rounded-xl transition cursor-pointer shadow-xs">
-                  Join Meet
-                </a>
+                ${(m.googleMeetLink && m.googleMeetLink.trim()) ? `
+                  <a href="${m.googleMeetLink.trim()}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 text-xs font-bold text-white bg-[#163832] hover:bg-[#0B2B26] rounded-xl transition cursor-pointer shadow-xs">
+                    Join Meet
+                  </a>
+                ` : ''}
               </div>
             </div>
           `;
@@ -1033,6 +1039,7 @@ async function finalizeAndScheduleMeeting() {
   const start_time = currentSelectedSlot || document.getElementById('meet-time').value || '10:00';
   const duration_minutes = document.getElementById('meet-duration').value;
   const location = document.getElementById('meet-location').value;
+  const googleMeetLink = (document.getElementById('meet-google-link')?.value || '').trim();
   const agendas = getAgendaItems();
   const description = agendas.length > 0 ? agendas.map((a, i) => `${i + 1}. ${a.title}`).join('\n') : '';
   const validExt = externalParticipants.filter(p => p.name && p.name.trim());
@@ -1046,6 +1053,7 @@ async function finalizeAndScheduleMeeting() {
       start_time,
       duration_minutes,
       location,
+      googleMeetLink,
       participantIds: selectedStaffIds,
       externalParticipants: validExt
     });
@@ -1537,6 +1545,21 @@ async function saveAndApproveCurrentMoM() {
     currentMoMMeeting.momStatus = 'Approved & Signed';
     if (API.approveMoM) {
       await API.approveMoM(currentMoMMeeting.id);
+    }
+    if (API.saveMoMRecord) {
+      const deliberations = Array.from(document.querySelectorAll('.mom-deliberation-box')).map(el => el.innerText.trim());
+      await API.saveMoMRecord({
+        id: 'mom_' + currentMoMMeeting.id,
+        meetingId: currentMoMMeeting.id,
+        meetingNumber: mtgNum,
+        title: currentMoMMeeting.title,
+        date: currentMoMMeeting.date || '',
+        time: currentMoMMeeting.start_time || '',
+        status: 'Approved & Signed',
+        author: currentUser ? currentUser.name : (currentMoMMeeting.organizerName || ''),
+        attendees: currentAttendanceRecords || [],
+        deliberations
+      });
     }
     alert(`✓ Success! The Minutes of the ${mtgNum} Meeting of ${currentMoMMeeting.title} have been approved and digitally archived.`);
     navigateTo('mom');
@@ -2078,6 +2101,11 @@ async function renderMeetingsList() {
           <button onclick="openMoMEditorForMeeting('${m.id}')" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#163832] hover:bg-[#0B2B26] rounded-lg transition cursor-pointer" title="Open Official MoM Document">
             📝 MoM Draft
           </button>
+          ${(m.googleMeetLink && m.googleMeetLink.trim()) ? `
+            <a href="${m.googleMeetLink.trim()}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#235347] hover:bg-[#0B2B26] rounded-lg transition cursor-pointer" title="Join Google Meet">
+              🎥 Join Meet
+            </a>
+          ` : ''}
         </div>
       </td>
     </tr>
@@ -2509,5 +2537,40 @@ if (typeof window !== 'undefined') {
   window.alert = function(msg) {
     showAIMessage(msg);
   };
+}
+
+// Notification Bell Read State Controller
+async function refreshNotificationBadge() {
+  const badge = document.getElementById('top-notification-badge');
+  const pill = document.getElementById('notifications-unread-badge');
+  try {
+    const res = await API.getNotifications();
+    const list = (res && Array.isArray(res.notifications)) ? res.notifications : [];
+    const unreadCount = list.length > 0
+      ? list.filter(n => !n.is_read).length
+      : (res && res.allRead ? 0 : 0);
+    if (badge) {
+      if (unreadCount > 0) badge.classList.remove('hidden');
+      else badge.classList.add('hidden');
+    }
+    if (pill) {
+      pill.innerText = unreadCount > 0 ? `${unreadCount} New` : '0 Unread';
+    }
+  } catch (e) {
+    if (badge) badge.classList.add('hidden');
+  }
+}
+
+async function markAllNotificationsRead(showToast = true) {
+  const badge = document.getElementById('top-notification-badge');
+  const pill = document.getElementById('notifications-unread-badge');
+  if (badge) badge.classList.add('hidden');
+  if (pill) pill.innerText = '0 Unread';
+  try {
+    await API.markNotificationsRead();
+  } catch (e) {}
+  if (showToast) {
+    showAIMessage('All notifications marked as read.');
+  }
 }
 
