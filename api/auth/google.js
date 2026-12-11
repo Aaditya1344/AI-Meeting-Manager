@@ -1,5 +1,6 @@
 import { OAuth2Client } from "google-auth-library";
 import { SignJWT } from "jose";
+import { createClient } from "@supabase/supabase-js";
 
 const client = new OAuth2Client();
 
@@ -19,13 +20,49 @@ export default async function handler(req, res) {
     );
     if (!allowed) return res.status(403).json({ error: "Not allowed" });
 
+    // Record login immediately in Supabase users table if configured
+    const sbUrl = process.env.SUPABASE_URL;
+    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+    if (sbUrl && sbKey) {
+      try {
+        const supabase = createClient(sbUrl, sbKey, { auth: { persistSession: false } });
+        const userId = "usr_" + email.replace(/[^a-z0-9]/gi, "_");
+        const { data: existing } = await supabase.from("users").select("id").eq("email", email).maybeSingle();
+        if (!existing) {
+          const isExceptionAdmin = exceptionEmail && email === exceptionEmail;
+          const namePart = email.split("@")[0].replace(/[._]/g, " ");
+          const displayName = p.name || namePart.replace(/\b\w/g, c => c.toUpperCase());
+          await supabase.from("users").insert({
+            id: userId,
+            email,
+            name: displayName,
+            avatar: p.picture || "",
+            role: isExceptionAdmin ? "admin" : "faculty",
+            designation: "",
+            department: "",
+            emp_id: "",
+            cabin: "",
+            onboarded: false,
+            gcal_synced: true,
+            timetable_uploaded: false,
+            status_label: "Available"
+          });
+        }
+      } catch (dbErr) {
+        console.warn("Supabase login sync warning:", dbErr.message);
+      }
+    }
+
+    // 30-day persistent session until user explicitly logs out
     const session = await new SignJWT({ email, name: p.name || "", picture: p.picture || "" })
       .setProtectedHeader({ alg: "HS256" })
-      .setExpirationTime("8h")
+      .setExpirationTime("30d")
       .sign(new TextEncoder().encode(process.env.SESSION_SECRET));
 
+    const isHttps = req.headers["x-forwarded-proto"] === "https" || Boolean(process.env.VERCEL);
+    const secureFlag = isHttps ? " Secure;" : "";
     res.setHeader("Set-Cookie",
-      `session=${session}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=28800`);
+      `session=${session}; HttpOnly;${secureFlag} SameSite=Lax; Path=/; Max-Age=2592000`);
     res.json({ email, name: p.name, picture: p.picture });
   } catch {
     res.status(401).json({ error: "Invalid token" });

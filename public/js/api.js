@@ -699,14 +699,26 @@ const API = {
   },
 
   // Admin (Gated)
-  getAdminStats() {
-    return this.request('/admin/stats');
+  async getAdminStats() {
+    const [staffRes, mtgRes] = await Promise.all([this.getStaff(), this.getMeetings()]);
+    const allUsers = (staffRes && staffRes.users) ? staffRes.users : [];
+    const allMeetings = (mtgRes && mtgRes.meetings) ? mtgRes.meetings : [];
+    const gcalCount = allUsers.filter(u => u.gcalSynced).length;
+    const ttCount = allUsers.filter(u => u.timetableUploaded).length;
+    return {
+      totalStaff: allUsers.length,
+      connectedCalendarsPercentage: allUsers.length ? Math.round((gcalCount / allUsers.length) * 100) : 0,
+      timetableUploadRatePercentage: allUsers.length ? Math.round((ttCount / allUsers.length) * 100) : 0,
+      termMeetingsScheduled: allMeetings.length
+    };
   },
-  getAdminStaff() {
-    return this.request('/admin/staff');
+  async getAdminStaff() {
+    const res = await this.getStaff();
+    const list = (res && res.users) ? res.users : [];
+    return { success: true, staff: list, users: list };
   },
   assignRole(userId, role) {
-    return this.request('/admin/assign-role', { method: 'POST', body: JSON.stringify({ userId, role }) });
+    return this.updateMemberRole(userId, role);
   },
   updateMember(payload) {
     return this.request('/admin/update-member', { method: 'POST', body: JSON.stringify(payload) });

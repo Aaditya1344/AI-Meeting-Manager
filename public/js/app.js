@@ -15,7 +15,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function initSession() {
-  // Authenticate strictly via Google OAuth session cookie (/api/auth/session)
+  // 1. Authenticate via persistent Google OAuth session cookie (/api/auth/session)
   try {
     const sessRes = await fetch('/api/auth/session', { credentials: 'include' });
     if (sessRes.ok) {
@@ -28,6 +28,7 @@ async function initSession() {
         });
         currentUser = syncRes.user;
         localStorage.setItem('meetflow_user_id', currentUser.id);
+        localStorage.setItem('meetflow_auth_user', JSON.stringify(currentUser));
         API.setUserId(currentUser.id);
         updateUserUI();
         navigateTo('dashboard');
@@ -36,9 +37,23 @@ async function initSession() {
         }
         return;
       }
+    } else if (sessRes.status === 401) {
+      localStorage.removeItem('meetflow_auth_user');
+      localStorage.removeItem('meetflow_user_id');
     }
   } catch (e) {
-    console.warn('Google session check failed:', e);
+    console.warn('Google session check failed, checking cached session:', e);
+    // Keep user logged in if transient network error occurs and they haven't logged out
+    try {
+      const cached = localStorage.getItem('meetflow_auth_user');
+      if (cached) {
+        currentUser = JSON.parse(cached);
+        API.setUserId(currentUser.id);
+        updateUserUI();
+        navigateTo('dashboard');
+        return;
+      }
+    } catch (err) {}
   }
 
   // No active Google session -> show Login screen
@@ -122,9 +137,15 @@ async function logoutUser() {
   try {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
   } catch (e) {}
+  try {
+    if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
+      google.accounts.id.disableAutoSelect();
+    }
+  } catch (e) {}
   API.setUserId(null);
   currentUser = null;
   localStorage.removeItem('meetflow_user_id');
+  localStorage.removeItem('meetflow_auth_user');
 
   const nameEl = document.getElementById('user-display-name');
   if (nameEl) nameEl.innerText = 'Faculty Member';
@@ -216,7 +237,9 @@ function navigateTo(screenId) {
     activeNav.classList.add('nav-active');
   }
 
-  if (screenId !== 'login') {
+  if (screenId === 'login') {
+    ensureGoogleLoginButtonRendered();
+  } else {
     loadScreenData(screenId);
   }
 
@@ -1992,13 +2015,8 @@ async function renderAdminScreen() {
     document.getElementById('admin-tt-pct').innerText = `${stats.timetableUploadRatePercentage}%`;
     document.getElementById('admin-mtgs-count').innerText = stats.termMeetingsScheduled;
 
-    // Filter staffData: Do not show other admin accounts in the administration table
-    const visibleStaff = (staffData.staff || []).filter(s => {
-      if (s.role === 'admin' && currentUser && s.id !== currentUser.id) {
-        return false;
-      }
-      return true;
-    });
+    // Show ALL registered/logged-in members in the administration table
+    const visibleStaff = staffData.staff || [];
 
     const tbody = document.getElementById('admin-staff-table-body');
     if (!tbody) return;
@@ -2558,6 +2576,22 @@ async function markAllNotificationsRead(showToast = true) {
   } catch (e) {}
   if (showToast) {
     showAIMessage('All notifications marked as read.');
+  }
+}
+
+// Ensure Google Sign-In button renders reliably after logout without requiring a page refresh
+function ensureGoogleLoginButtonRendered(attempts = 0) {
+  const container = document.getElementById('gbtn');
+  if (!container) return;
+
+  if (typeof google !== 'undefined' && google.accounts && google.accounts.id && typeof window.initGoogle === 'function') {
+    container.innerHTML = '';
+    window.initGoogle();
+    return;
+  }
+
+  if (attempts < 20) {
+    setTimeout(() => ensureGoogleLoginButtonRendered(attempts + 1), 150);
   }
 }
 
