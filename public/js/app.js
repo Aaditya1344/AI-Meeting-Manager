@@ -91,14 +91,19 @@ function updateUserUI() {
   refreshNotificationBadge();
 
   const adminNavGroup = document.getElementById('admin-nav-group');
-  if (adminNavGroup) {
-    if (isAdmin) {
-      adminNavGroup.classList.remove('hidden');
-    } else {
-      adminNavGroup.classList.add('hidden');
-      if (currentScreen === 'admin') {
-        navigateTo('dashboard');
-      }
+  const staffNavBtn = document.getElementById('nav-staff');
+  const registeredCard = document.getElementById('dash-available-faculty-card');
+
+  if (isAdmin) {
+    if (adminNavGroup) adminNavGroup.classList.remove('hidden');
+    if (staffNavBtn) staffNavBtn.classList.remove('hidden');
+    if (registeredCard) registeredCard.classList.remove('hidden');
+  } else {
+    if (adminNavGroup) adminNavGroup.classList.add('hidden');
+    if (staffNavBtn) staffNavBtn.classList.add('hidden');
+    if (registeredCard) registeredCard.classList.add('hidden');
+    if (currentScreen === 'admin' || currentScreen === 'staff') {
+      navigateTo('dashboard');
     }
   }
 }
@@ -167,11 +172,11 @@ function navigateTo(screenId) {
   // Auto-close mobile sidebar drawer on navigation
   closeMobileSidebar();
 
-  if (screenId === 'admin') {
+  if (screenId === 'admin' || screenId === 'staff') {
     const isAdmin = currentUser && (currentUser.role === 'admin' ||
       currentUser.email.toLowerCase() === 'aadityakumar150906@gmail.com');
     if (!isAdmin) {
-      alert('Access Denied: The Admin Control Panel is strictly restricted to authorized system administrators.');
+      alert('Access Denied: This section is strictly restricted to authorized system administrators.');
       return;
     }
   }
@@ -684,26 +689,33 @@ async function renderWizardGroupedStaff() {
   const container = document.getElementById('wizard-participants-groups-container');
   if (!container) return;
 
+  const res = await API.getStaff();
+  staffDirectoryCache = (res && res.users) ? res.users : [];
+
   if (staffDirectoryCache.length === 0) {
-    const res = await API.getStaff();
-    staffDirectoryCache = (res && res.users) ? res.users : [];
+    container.innerHTML = `<div class="p-6 text-center text-xs text-slate-400 bg-slate-50 rounded-2xl border border-slate-200">No synced members found yet.</div>`;
+    updateSelectedCountBadge();
+    return;
   }
+
+  const isVcDean = (u) => u.category === 'vc_deans' || (u.designation && (u.designation.includes('Chancellor') || u.designation.includes('Dean')));
+  const isHod = (u) => !isVcDean(u) && (u.category === 'hods' || (u.designation && (u.designation.includes('HOD') || u.designation.includes('Head'))));
 
   const groups = {
     vc_deans: {
       title: '🏛️ Vice Chancellor & Deans',
       description: 'University Executive Leadership & Directorate',
-      staff: staffDirectoryCache.filter(u => u.category === 'vc_deans' || (u.designation && (u.designation.includes('Chancellor') || u.designation.includes('Dean'))))
+      staff: staffDirectoryCache.filter(isVcDean)
     },
     hods: {
       title: '🎓 Heads of Department (HODs)',
       description: 'Departmental Leadership (CSE, IT, ECE, MAE)',
-      staff: staffDirectoryCache.filter(u => u.category === 'hods' || (u.designation && (u.designation.includes('HOD') || u.designation.includes('Head'))))
+      staff: staffDirectoryCache.filter(isHod)
     },
     faculty: {
-      title: '👨‍🏫 Faculty & Academic Staff',
-      description: 'Professors, Associate & Assistant Professors',
-      staff: staffDirectoryCache.filter(u => u.category === 'faculty' || (!u.designation?.includes('Chancellor') && !u.designation?.includes('Dean') && !u.designation?.includes('HOD') && u.role !== 'admin'))
+      title: '👥 Synced Members & Faculty',
+      description: 'All synced university accounts available for meetings',
+      staff: staffDirectoryCache.filter(u => !isVcDean(u) && !isHod(u))
     }
   };
 
@@ -753,13 +765,16 @@ async function renderWizardGroupedStaff() {
 }
 
 function toggleStaffGroup(groupKey, isChecked) {
+  const isVcDean = (u) => u.category === 'vc_deans' || (u.designation && (u.designation.includes('Chancellor') || u.designation.includes('Dean')));
+  const isHod = (u) => !isVcDean(u) && (u.category === 'hods' || (u.designation && (u.designation.includes('HOD') || u.designation.includes('Head'))));
+
   let targetStaff = [];
   if (groupKey === 'vc_deans') {
-    targetStaff = staffDirectoryCache.filter(u => u.category === 'vc_deans' || (u.designation && (u.designation.includes('Chancellor') || u.designation.includes('Dean'))));
+    targetStaff = staffDirectoryCache.filter(isVcDean);
   } else if (groupKey === 'hods') {
-    targetStaff = staffDirectoryCache.filter(u => u.category === 'hods' || (u.designation && (u.designation.includes('HOD') || u.designation.includes('Head'))));
+    targetStaff = staffDirectoryCache.filter(isHod);
   } else if (groupKey === 'faculty') {
-    targetStaff = staffDirectoryCache.filter(u => u.category === 'faculty' || (!u.designation?.includes('Chancellor') && !u.designation?.includes('Dean') && !u.designation?.includes('HOD') && u.role !== 'admin'));
+    targetStaff = staffDirectoryCache.filter(u => !isVcDean(u) && !isHod(u));
   }
 
   const ids = targetStaff.map(s => s.id);
@@ -2367,6 +2382,7 @@ async function saveProfileSettings(e) {
     });
 
     currentUser = res.user;
+    localStorage.setItem('meetflow_auth_user', JSON.stringify(currentUser));
     updateUserUI();
     alert('✓ Profile and institutional data updated successfully!');
   } catch (err) {
