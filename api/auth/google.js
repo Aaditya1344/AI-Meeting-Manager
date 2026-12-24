@@ -21,18 +21,20 @@ export default async function handler(req, res) {
     if (!allowed) return res.status(403).json({ error: "Not allowed" });
 
     // Record login immediately in Supabase users table if configured
-    const sbUrl = process.env.SUPABASE_URL;
-    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY;
+    const sbUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const sbKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
     if (sbUrl && sbKey) {
       try {
         const supabase = createClient(sbUrl, sbKey, { auth: { persistSession: false } });
         const userId = "usr_" + email.replace(/[^a-z0-9]/gi, "_");
-        const { data: existing } = await supabase.from("users").select("id").eq("email", email).maybeSingle();
-        if (!existing) {
+        const { data: existing, error: selErr } = await supabase.from("users").select("id").eq("email", email).maybeSingle();
+        if (selErr) {
+          console.error("Supabase select user error:", selErr.message);
+        } else if (!existing) {
           const isExceptionAdmin = exceptionEmail && email === exceptionEmail;
           const namePart = email.split("@")[0].replace(/[._]/g, " ");
           const displayName = p.name || namePart.replace(/\b\w/g, c => c.toUpperCase());
-          await supabase.from("users").insert({
+          const { error: insErr } = await supabase.from("users").insert({
             id: userId,
             email,
             name: displayName,
@@ -47,6 +49,9 @@ export default async function handler(req, res) {
             timetable_uploaded: false,
             status_label: "Available"
           });
+          if (insErr) console.error("Supabase insert user error:", insErr.message);
+        } else {
+          await supabase.from("users").update({ updated_at: new Date().toISOString() }).eq("email", email);
         }
       } catch (dbErr) {
         console.warn("Supabase login sync warning:", dbErr.message);

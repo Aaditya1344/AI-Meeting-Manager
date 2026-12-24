@@ -306,6 +306,12 @@ async function renderDashboard() {
       titleEl.innerText = `${timeGreeting}, ${userName}`;
     }
 
+    const roleBadgeEl = document.getElementById('dash-greeting-role-badge');
+    if (roleBadgeEl && currentUser) {
+      const r = (currentUser.role || 'faculty').toLowerCase();
+      roleBadgeEl.innerText = r === 'admin' ? 'Administrator' : (r === 'organizer' ? 'Meeting Organizer' : 'Faculty');
+    }
+
     const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
     const formattedDate = now.toLocaleDateString('en-US', options);
     const dateEl = document.getElementById('dash-greeting-date');
@@ -330,6 +336,28 @@ async function renderDashboard() {
     const todayISO = now.toISOString().split('T')[0];
     const todayMeetings = meetings.filter(m => m.date === todayISO);
     const pendingMoms = meetings.filter(m => m.momStatus !== 'Approved & Signed');
+
+    // Update Timetable Status & Free Slots dynamically (no hardcoded Semester I / 3 slots free)
+    const weekdayName = now.toLocaleDateString('en-US', { weekday: 'long' });
+    const todayClasses = ttEntries.filter(t => (t.day || '').toLowerCase() === weekdayName.toLowerCase());
+    const ttStatusEl = document.getElementById('dash-greeting-timetable-status');
+    const slotsEl = document.getElementById('dash-greeting-slots');
+    if (ttStatusEl) {
+      ttStatusEl.innerText = ttEntries.length > 0
+        ? `Timetable: Active (${ttEntries.length} entries)`
+        : 'Timetable: Not Uploaded';
+    }
+    if (slotsEl) {
+      if (ttEntries.length === 0) {
+        slotsEl.innerText = todayMeetings.length > 0
+          ? `${todayMeetings.length} meeting(s) today`
+          : 'No timetable uploaded yet';
+      } else {
+        const busyCount = todayClasses.length + todayMeetings.length;
+        const freeSlots = Math.max(0, 8 - busyCount);
+        slotsEl.innerText = `${freeSlots} slot${freeSlots === 1 ? '' : 's'} free today`;
+      }
+    }
 
     const todayCountEl = document.getElementById('dash-today-count');
     const todayNextEl = document.getElementById('dash-today-next');
@@ -2021,7 +2049,18 @@ async function renderAdminScreen() {
     const tbody = document.getElementById('admin-staff-table-body');
     if (!tbody) return;
 
-    tbody.innerHTML = visibleStaff.map(s => `
+    let warningBanner = '';
+    if (API.lastDbStatus !== 'ok') {
+      warningBanner = `
+        <tr>
+          <td colspan="6" class="p-3 bg-amber-50 border-b border-amber-200 text-amber-900 text-xs font-semibold">
+            ⚠️ Cloud Database Notice (${API.lastDbError || 'Supabase not configured'}): Showing only local browser logins. Make sure <code>SUPABASE_URL</code> and <code>SUPABASE_SERVICE_ROLE_KEY</code> are set in Vercel Environment Variables and <code>supabase/schema.sql</code> has been executed.
+          </td>
+        </tr>
+      `;
+    }
+
+    tbody.innerHTML = warningBanner + visibleStaff.map(s => `
       <tr class="hover:bg-slate-50/70 transition">
         <td class="p-3 font-bold text-slate-900 cursor-pointer" onclick="openAdminMemberModal('${s.id}')">
           <div class="flex items-center gap-2">

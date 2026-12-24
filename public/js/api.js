@@ -483,6 +483,9 @@ const API = {
     return { success: true, message: 'Operation executed' };
   },
 
+  lastDbStatus: 'unknown',
+  lastDbError: '',
+
   // Supabase DB helper (falls back to null if Supabase env vars not configured)
   async dbCall(action, payload = null) {
     try {
@@ -493,10 +496,21 @@ const API = {
         body: payload ? JSON.stringify(payload) : undefined
       });
       if (res.ok) {
+        this.lastDbStatus = 'ok';
+        this.lastDbError = '';
         return await res.json();
       }
+      let errMsg = `HTTP ${res.status}`;
+      try {
+        const errData = await res.json();
+        if (errData && errData.error) errMsg = errData.error;
+      } catch (e) {}
+      this.lastDbStatus = res.status === 503 ? 'not_configured' : 'error';
+      this.lastDbError = errMsg;
       return null;
     } catch (e) {
+      this.lastDbStatus = 'offline';
+      this.lastDbError = e.message || 'Network error';
       return null;
     }
   },
