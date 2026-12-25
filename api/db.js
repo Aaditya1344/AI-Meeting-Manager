@@ -156,7 +156,7 @@ export default async function handler(req, res) {
         .from("timetables")
         .upsert({ user_id: userId, entries, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
       if (error) throw error;
-      await supabase.from("users").update({ timetable_uploaded: true }).eq("id", userId);
+      await supabase.from("users").update({ timetable_uploaded: entries.length > 0 }).eq("id", userId);
       return res.json({ success: true, entries });
     }
 

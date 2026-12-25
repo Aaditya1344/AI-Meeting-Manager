@@ -488,42 +488,160 @@ async function renderDashboard() {
 }
 
 // 2. Timetable Screen & Upload Renderer
+let currentTimetableEntries = [];
+
 async function renderTimetableScreen() {
   try {
     const data = await API.getTimetable();
-    const entries = data.timetable;
+    const entries = (data && Array.isArray(data.timetable)) ? data.timetable : [];
+    currentTimetableEntries = entries;
+
     const countEl = document.getElementById('tt-total-entries');
-    if (countEl) countEl.innerText = `${entries.length} Entries`;
+    if (countEl) countEl.innerText = `${entries.length} ${entries.length === 1 ? 'Entry' : 'Entries'}`;
+
+    const listEl = document.getElementById('tt-entries-list');
+    if (listEl) {
+      if (entries.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-slate-400">No timetable entries added yet. Add a class slot above or upload a CSV timetable.</div>`;
+      } else {
+        listEl.innerHTML = entries.map((t, idx) => `
+          <div class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
+            <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
+              <span class="px-2 py-0.5 rounded-md bg-[#DAF1DE] text-[#051F20] font-bold text-[11px] border border-[#8EB69B] shrink-0">${t.day || 'Day'}</span>
+              <span class="font-mono-code font-bold text-[#163832] shrink-0">${t.time || ''}</span>
+              <span class="font-bold text-slate-900 truncate">${t.course || 'Class'}</span>
+              ${t.room ? `<span class="text-[11px] text-slate-500">• ${t.room}</span>` : ''}
+              <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">${t.type || 'Lecture'}</span>
+            </div>
+            <button type="button" onclick="removeTimetableEntry(${idx})" class="px-2.5 py-1 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition cursor-pointer shrink-0">
+              Remove
+            </button>
+          </div>
+        `).join('');
+      }
+    }
   } catch (e) {
     console.warn(e);
   }
+}
+
+async function addTimetableEntry(e) {
+  if (e) e.preventDefault();
+  const day = document.getElementById('tt-add-day')?.value || 'Monday';
+  const start = document.getElementById('tt-add-start')?.value || '10:00';
+  const end = document.getElementById('tt-add-end')?.value || '11:00';
+  const course = (document.getElementById('tt-add-course')?.value || '').trim();
+  const room = (document.getElementById('tt-add-room')?.value || '').trim();
+  const type = document.getElementById('tt-add-type')?.value || 'Lecture';
+
+  if (!course) {
+    alert('Please enter the course or subject name.');
+    return;
+  }
+
+  const newEntry = {
+    day,
+    time: `${start} - ${end}`,
+    course,
+    room,
+    type
+  };
+
+  currentTimetableEntries = [...currentTimetableEntries, newEntry];
+  await API.saveTimetableEntries(currentTimetableEntries);
+  if (document.getElementById('tt-add-course')) document.getElementById('tt-add-course').value = '';
+  if (document.getElementById('tt-add-room')) document.getElementById('tt-add-room').value = '';
+  await renderTimetableScreen();
+}
+
+async function removeTimetableEntry(idx) {
+  if (idx < 0 || idx >= currentTimetableEntries.length) return;
+  currentTimetableEntries.splice(idx, 1);
+  await API.saveTimetableEntries(currentTimetableEntries);
+  await renderTimetableScreen();
+}
+
+async function clearAllTimetable() {
+  if (currentTimetableEntries.length === 0) return;
+  currentTimetableEntries = [];
+  await API.saveTimetableEntries([]);
+  const statusEl = document.getElementById('tt-upload-status');
+  if (statusEl) statusEl.classList.add('hidden');
+  await renderTimetableScreen();
 }
 
 async function handleTimetableFileUpload(inputElement) {
   if (!inputElement.files || !inputElement.files[0]) return;
 
   const file = inputElement.files[0];
-  const formData = new FormData();
-  formData.append('file', file);
-  formData.append('userId', currentUser ? currentUser.id : '');
-
   const statusEl = document.getElementById('tt-upload-status');
   if (statusEl) {
-    statusEl.innerHTML = `<span class="text-indigo-600 font-bold flex items-center gap-1.5"><span class="animate-spin">⏳</span> Processing ${file.name} with AI OCR & parser...</span>`;
+    statusEl.innerHTML = `<span class="text-[#163832] font-bold flex items-center gap-1.5"><span class="animate-spin">⏳</span> Processing ${file.name}...</span>`;
     statusEl.classList.remove('hidden');
   }
 
   try {
-    const res = await API.uploadTimetableFile(formData);
+    if (file.name.toLowerCase().endsWith('.csv')) {
+      const text = await file.text();
+      const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      const parsed = [];
+      lines.forEach((line, i) => {
+        const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
+        if (i === 0 && cols[0] && cols[0].toLowerCase() === 'day') return; // skip header
+        if (cols.length >= 3 && cols[0] && cols[1] && cols[2]) {
+          parsed.push({
+            day: cols[0],
+            time: cols[1],
+            course: cols[2],
+            room: cols[3] || '',
+            type: cols[4] || 'Lecture'
+          });
+        }
+      });
+
+      if (parsed.length === 0) {
+        throw new Error('No valid CSV rows found. Expected columns: Day, Time, Course, Room, Type');
+      }
+
+      currentTimetableEntries = [...currentTimetableEntries, ...parsed];
+      await API.saveTimetableEntries(currentTimetableEntries);
+
+      if (statusEl) {
+        statusEl.innerHTML = `
+          <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs">
+            <p class="font-bold">✓ Imported ${parsed.length} timetable slot(s) from ${file.name} and synced to Master Calendar.</p>
+          </div>
+        `;
+      }
+      await renderTimetableScreen();
+      inputElement.value = '';
+      return;
+    }
+
+    // Try live backend OCR if configured, otherwise guide user to add slots directly
+    if (API.baseUrl) {
+      const formData = new FormData();
+      formData.append('file', file);
+      formData.append('userId', currentUser ? currentUser.id : '');
+      const res = await API.uploadTimetableFile(formData);
+      if (res && Array.isArray(res.entries) && res.entries.length > 0) {
+        currentTimetableEntries = [...currentTimetableEntries, ...res.entries];
+        await API.saveTimetableEntries(currentTimetableEntries);
+        await renderTimetableScreen();
+        inputElement.value = '';
+        return;
+      }
+    }
+
     if (statusEl) {
       statusEl.innerHTML = `
-        <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-emerald-800 text-xs">
-          <p class="font-bold">✓ Successfully parsed ${res.summary.fileType} (${res.summary.filename})</p>
-          <p class="mt-0.5 text-[11px]">Mapped <strong>${res.summary.teachingHours} lecture hours</strong> and <strong>${res.summary.freeHours} free research slots</strong> (OCR Confidence: ${res.summary.ocrConfidence}).</p>
+        <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs">
+          <p class="font-bold">File "${file.name}" selected.</p>
+          <p class="mt-0.5 text-[11px]">Automatic PDF/Image OCR requires a dedicated OCR backend, or you can upload a <strong>.csv</strong> file or add your class slots directly using the <strong>Add Timetable Slot</strong> form below to sync with Master Calendar immediately.</p>
         </div>
       `;
     }
-    await renderTimetableScreen();
+    inputElement.value = '';
   } catch (err) {
     if (statusEl) {
       statusEl.innerHTML = `<span class="text-rose-600 font-bold">Upload Error: ${err.message}</span>`;
@@ -2451,8 +2569,25 @@ async function renderCalendarScreen() {
       tableHtml += `<td class="p-3 border-r border-slate-200 font-bold text-slate-600 font-mono-code bg-slate-50/30">${slot.label}</td>`;
 
       days.forEach(day => {
-        // 1. Check timetable class
-        const ttMatch = timetable.find(t => t.day && t.day.toLowerCase() === day.toLowerCase() && t.time && t.time.includes(slot.start));
+        // 1. Check timetable class using full time-range overlap
+        const toMins = (hhmm) => {
+          const parts = String(hhmm || '').trim().split(':').map(Number);
+          if (isNaN(parts[0])) return null;
+          return (parts[0] || 0) * 60 + (parts[1] || 0);
+        };
+        const slotStartM = toMins(slot.start);
+        const slotEndM = toMins(slot.end);
+
+        const ttMatch = timetable.find(t => {
+          if (!t.day || t.day.toLowerCase() !== day.toLowerCase() || !t.time) return false;
+          const rangeParts = String(t.time).split('-').map(x => x.trim());
+          const tStartM = toMins(rangeParts[0]);
+          const tEndM = rangeParts[1] ? toMins(rangeParts[1]) : (tStartM !== null ? tStartM + 60 : null);
+          if (tStartM === null || tEndM === null) {
+            return String(t.time).includes(slot.start);
+          }
+          return tStartM < slotEndM && slotStartM < tEndM;
+        });
         
         // 2. Check scheduled meeting by matching weekday & start hour
         const mtgMatch = meetings.find(m => {
