@@ -1,0 +1,8 @@
+{
+  "appId": "ac.igdtuw.meetflow",
+  "appName": "Meeting Manager",
+  "webDir": "public",
+  "android": {
+    "allowMixedContent": true
+  }
+}
