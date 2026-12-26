@@ -13,12 +13,14 @@ export default async function handler(req, res) {
     });
     const p = ticket.getPayload();
     const email = p.email.toLowerCase();
-    const exceptionEmail = (process.env.EXCEPTION_EMAIL || "").toLowerCase();
+    const rawExceptions = process.env.EXCEPTION_EMAIL || "aadityakumar150906@gmail.com";
+    const exceptionList = rawExceptions.split(",").map(e => e.trim().toLowerCase()).filter(Boolean);
+    const allowedDomain = (process.env.ALLOWED_DOMAIN || "igdtuw.ac.in").trim().toLowerCase();
     const allowed = p.email_verified && (
-      p.hd === process.env.ALLOWED_DOMAIN ||
-      (exceptionEmail && email === exceptionEmail)
+      (p.hd && p.hd.toLowerCase() === allowedDomain) ||
+      exceptionList.includes(email)
     );
-    if (!allowed) return res.status(403).json({ error: "Not allowed" });
+    if (!allowed) return res.status(403).json({ error: "Not allowed: " + email });
 
     // Record login immediately in Supabase users table if configured
     const sbUrl = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -31,7 +33,7 @@ export default async function handler(req, res) {
         if (selErr) {
           console.error("Supabase select user error:", selErr.message);
         } else if (!existing) {
-          const isExceptionAdmin = exceptionEmail && email === exceptionEmail;
+          const isExceptionAdmin = exceptionList.includes(email);
           const namePart = email.split("@")[0].replace(/[._]/g, " ");
           const displayName = p.name || namePart.replace(/\b\w/g, c => c.toUpperCase());
           const { error: insErr } = await supabase.from("users").insert({
