@@ -192,6 +192,10 @@ function navigateTo(screenId) {
     }
   }
 
+  if (currentScreen === 'timetable' && screenId !== 'timetable') {
+    cancelAdminTimetableReview();
+  }
+
   currentScreen = screenId;
   const screens = [
     'login', 'dashboard', 'calendar', 'timetable', 'google-sync',
@@ -916,6 +920,11 @@ function cancelAdminTimetableReview() {
   pendingAdminPdfReview = null;
   const panel = document.getElementById('tt-admin-review-panel');
   if (panel) panel.classList.add('hidden');
+  const statusEl = document.getElementById('tt-upload-status');
+  if (statusEl) {
+    statusEl.innerHTML = '';
+    statusEl.classList.add('hidden');
+  }
 }
 
 async function confirmAndApplyAdminTimetables() {
