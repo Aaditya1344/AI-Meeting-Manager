@@ -10,6 +10,7 @@ let currentSelectedSlot = null;
 // Initialize on load
 document.addEventListener('DOMContentLoaded', async () => {
   setupEventListeners();
+  registerServiceWorkerForNotifications();
   await initSession();
   initMeetingAttendanceWatchdog();
 });
@@ -89,6 +90,7 @@ function updateUserUI() {
     currentUser.email.toLowerCase() === 'aadityakumar150906@gmail.com';
 
   refreshNotificationBadge();
+  requestSystemNotificationPermission(false);
 
   const adminNavGroup = document.getElementById('admin-nav-group');
   const staffNavBtn = document.getElementById('nav-staff');
@@ -2273,6 +2275,16 @@ async function checkMeetingStartTimeForAttendance() {
       }
 
       if (isToday && mtgMinutes !== null) {
+        const minsUntilStart = mtgMinutes - currentTotalMinutes;
+
+        // 30-Minute System / OS Notification (pops up on desktop bottom-right & mobile over other apps)
+        if (minsUntilStart > 0 && minsUntilStart <= 30) {
+          if (!localStorage.getItem('reminded_30m_' + mtg.id)) {
+            localStorage.setItem('reminded_30m_' + mtg.id, '1');
+            sendSystemMeetingNotification(mtg, minsUntilStart);
+          }
+        }
+
         const duration = parseInt(mtg.duration_minutes, 10) || 60;
         if (currentTotalMinutes >= mtgMinutes && currentTotalMinutes <= (mtgMinutes + duration + 30)) {
           attendancePromptedMeetingIds.add(mtg.id);
@@ -2956,6 +2968,82 @@ async function triggerCalendarSyncNow() {
         <svg class="w-4 h-4 text-blue-500" fill="currentColor" viewBox="0 0 24 24"><path d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/></svg>
         <span>Sync with Google Calendar</span>
       `;
+    }
+  }
+}
+
+// ---------------------------------------------------------
+// System / OS Notifications (Desktop Bottom-Right & Android)
+// ---------------------------------------------------------
+let swRegistrationCache = null;
+
+async function registerServiceWorkerForNotifications() {
+  if ('serviceWorker' in navigator) {
+    try {
+      swRegistrationCache = await navigator.serviceWorker.register('/sw.js');
+    } catch (e) {}
+  }
+}
+
+async function requestSystemNotificationPermission(interactive = false) {
+  try {
+    // 1. Capacitor Android LocalNotifications
+    if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
+      await window.Capacitor.Plugins.LocalNotifications.requestPermissions();
+    }
+    // 2. Web / Desktop Browser Notification API
+    if ('Notification' in window) {
+      if (Notification.permission === 'default') {
+        const perm = await Notification.requestPermission();
+        if (interactive && perm === 'granted') {
+          sendSystemMeetingNotification({ id: 'test', title: 'MeetFlow Alerts Enabled', start_time: 'Active', location: 'System Notifications' }, 30, true);
+        }
+      } else if (interactive && Notification.permission === 'granted') {
+        sendSystemMeetingNotification({ id: 'test', title: 'MeetFlow Alerts Active', start_time: 'Ready', location: 'You will receive 30-min meeting reminders here.' }, 30, true);
+      } else if (interactive && Notification.permission === 'denied') {
+        alert('Browser notifications are blocked. Please allow notifications for this site in your browser settings.');
+      }
+    }
+  } catch (e) {}
+}
+
+async function sendSystemMeetingNotification(mtg, minsUntilStart, isTest = false) {
+  const title = isTest ? mtg.title : `Meeting in ${minsUntilStart} min: ${mtg.title}`;
+  const body = isTest
+    ? mtg.location
+    : `Starts at ${mtg.start_time || ''} • ${mtg.location || 'IGDTUW'}`;
+
+  // 1. Native Android Notification via Capacitor
+  if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
+    try {
+      await window.Capacitor.Plugins.LocalNotifications.schedule({
+        notifications: [{
+          id: Math.floor(Date.now() % 2147483647),
+          title,
+          body,
+          schedule: { at: new Date(Date.now() + 500) }
+        }]
+      });
+      return;
+    } catch (e) {}
+  }
+
+  // 2. Desktop / Mobile Browser System Notification (bottom-right on Windows)
+  if ('Notification' in window && Notification.permission === 'granted') {
+    const opts = {
+      body,
+      icon: '/images/igdtuw-logo.png',
+      tag: 'meetflow-30m-' + (mtg.id || 'alert'),
+      requireInteraction: true
+    };
+    if (swRegistrationCache && swRegistrationCache.showNotification) {
+      swRegistrationCache.showNotification(title, opts);
+    } else {
+      const n = new Notification(title, opts);
+      n.onclick = () => {
+        window.focus();
+        n.close();
+      };
     }
   }
 }
