@@ -238,15 +238,27 @@
             <script>
             function initGoogle() {
               if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) return;
+              google.accounts.id.disableAutoSelect();
               google.accounts.id.initialize({
                 client_id: "382650062693-tfmb5ccmpmiakoh4g98cspapmamq8oik.apps.googleusercontent.com",
+                auto_select: false,
+                use_fedcm_for_prompt: false,
+                use_fedcm_for_button: false,
+                ux_mode: "popup",
                 callback: async ({ credential }) => {
                   const r = await fetch("/api/auth/google", {
                     method: "POST",
                     headers: { "Content-Type": "application/json" },
                     body: JSON.stringify({ credential })
                   });
-                  if (!r.ok) return alert("This account is not allowed.");
+                  if (!r.ok) {
+                    let msg = "This account is not allowed.";
+                    try {
+                      const err = await r.json();
+                      if (err && err.error) msg = err.error;
+                    } catch (e) {}
+                    return alert(msg);
+                  }
                   location.reload(); // on load, check the session via your API
                 }
               });
