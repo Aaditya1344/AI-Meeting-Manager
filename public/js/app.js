@@ -93,16 +93,25 @@ function updateUserUI() {
   const adminNavGroup = document.getElementById('admin-nav-group');
   const staffNavBtn = document.getElementById('nav-staff');
   const registeredCard = document.getElementById('dash-available-faculty-card');
+  const calUploadBtn = document.getElementById('cal-view-timetable-btn');
 
   if (isAdmin) {
     if (adminNavGroup) adminNavGroup.classList.remove('hidden');
     if (staffNavBtn) staffNavBtn.classList.remove('hidden');
     if (registeredCard) registeredCard.classList.remove('hidden');
+    if (calUploadBtn) {
+      calUploadBtn.classList.remove('hidden');
+      calUploadBtn.classList.add('flex');
+    }
   } else {
     if (adminNavGroup) adminNavGroup.classList.add('hidden');
     if (staffNavBtn) staffNavBtn.classList.add('hidden');
     if (registeredCard) registeredCard.classList.add('hidden');
-    if (currentScreen === 'admin' || currentScreen === 'staff') {
+    if (calUploadBtn) {
+      calUploadBtn.classList.add('hidden');
+      calUploadBtn.classList.remove('flex');
+    }
+    if (currentScreen === 'admin' || currentScreen === 'staff' || currentScreen === 'timetable') {
       navigateTo('dashboard');
     }
   }
@@ -172,11 +181,11 @@ function navigateTo(screenId) {
   // Auto-close mobile sidebar drawer on navigation
   closeMobileSidebar();
 
-  if (screenId === 'admin' || screenId === 'staff') {
+  if (screenId === 'admin' || screenId === 'staff' || screenId === 'timetable') {
     const isAdmin = currentUser && (currentUser.role === 'admin' ||
       currentUser.email.toLowerCase() === 'aadityakumar150906@gmail.com');
     if (!isAdmin) {
-      alert('Access Denied: This section is strictly restricted to authorized system administrators.');
+      alert('Access Denied: Only authorized Administrators can manage or upload department timetables.');
       return;
     }
   }
@@ -780,6 +789,44 @@ async function processTimetableFile(file) {
       }
     }
 
+    if (file.name.toLowerCase().endsWith('.pdf')) {
+      if (!window.IGDTUW_PDF_PARSER) {
+        throw new Error('PDF parser module not loaded. Please refresh and try again.');
+      }
+      if (statusEl) {
+        statusEl.innerHTML = `<span class="text-[#163832] font-bold flex items-center gap-1.5"><span class="animate-spin">⏳</span> Parsing IGDTUW PDF timetable (${file.name}) and matching faculty...</span>`;
+        statusEl.classList.remove('hidden');
+      }
+
+      const [extracted, staffRes] = await Promise.all([
+        window.IGDTUW_PDF_PARSER.parsePdf(file),
+        API.getStaff()
+      ]);
+      const registeredUsers = (staffRes && staffRes.users) ? staffRes.users : [];
+      if (registeredUsers.length > 0) staffDirectoryCache = registeredUsers;
+
+      if (!extracted || extracted.length === 0) {
+        throw new Error('Could not extract faculty slots from this PDF. Please verify the PDF has selectable text.');
+      }
+
+      const matchedResults = window.IGDTUW_PDF_PARSER.matchExtractedFacultyToUsers(extracted, registeredUsers);
+      pendingAdminPdfReview = {
+        fileName: file.name,
+        items: matchedResults,
+        users: registeredUsers
+      };
+      renderAdminTimetableReviewPanel();
+
+      if (statusEl) {
+        statusEl.innerHTML = `
+          <div class="p-3 bg-[#DAF1DE] border border-[#8EB69B] rounded-xl text-[#051F20] text-xs">
+            <p class="font-bold">✓ Extracted ${extracted.length} faculty schedule(s) from ${file.name}. Review &amp; confirm below before replacing the previous semester's timetables.</p>
+          </div>
+        `;
+      }
+      return;
+    }
+
     saveTimetableFileMeta({ name: file.name, uploadedAt: new Date().toLocaleDateString() });
     await renderTimetableScreen();
 
@@ -787,7 +834,7 @@ async function processTimetableFile(file) {
       statusEl.innerHTML = `
         <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs">
           <p class="font-bold">File "${file.name}" attached.</p>
-          <p class="mt-0.5 text-[11px]">Automatic PDF/Image OCR requires a dedicated OCR backend, or you can upload a <strong>.csv</strong> file or add your class slots directly using the <strong>Add Timetable Slot</strong> form below to sync with Master Calendar immediately.</p>
+          <p class="mt-0.5 text-[11px]">Upload a department <strong>.pdf</strong> or <strong>.csv</strong> timetable to automatically extract and update faculty schedules.</p>
         </div>
       `;
     }
@@ -795,6 +842,125 @@ async function processTimetableFile(file) {
     if (statusEl) {
       statusEl.innerHTML = `<span class="text-rose-600 font-bold">Upload Error: ${err.message}</span>`;
     }
+  }
+}
+
+let pendingAdminPdfReview = null;
+
+function renderAdminTimetableReviewPanel() {
+  const panel = document.getElementById('tt-admin-review-panel');
+  const summaryEl = document.getElementById('tt-admin-review-summary');
+  const listEl = document.getElementById('tt-admin-review-list');
+  if (!panel || !pendingAdminPdfReview) return;
+
+  const { items, users } = pendingAdminPdfReview;
+  const matchedCount = items.filter(i => i.status === 'matched').length;
+  const ambiguousCount = items.filter(i => i.status === 'ambiguous').length;
+  const unregCount = items.filter(i => i.status === 'unregistered').length;
+
+  if (summaryEl) {
+    summaryEl.innerText = `Found ${items.length} Faculty: ${matchedCount} Auto-Matched • ${ambiguousCount} Ambiguous (Confirm Required) • ${unregCount} Not Logged In Yet`;
+  }
+
+  const userOptionsHtml = (selectedId) => users.map(u =>
+    `<option value="user:${u.id}" ${selectedId === u.id ? 'selected' : ''}>${u.name} (${u.email})</option>`
+  ).join('');
+
+  if (listEl) {
+    listEl.innerHTML = items.map((item, idx) => {
+      const badge = item.status === 'matched'
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#DAF1DE] text-[#051F20] border border-[#8EB69B]">Matched ✓</span>`
+        : (item.status === 'ambiguous'
+          ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">Ambiguous — Confirm</span>`
+          : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-900 border border-sky-300">Not Logged In Yet</span>`);
+
+      const defaultChoice = item.matchedUser ? `user:${item.matchedUser.id}` : (item.status === 'unregistered' ? 'pending' : 'skip');
+      if (!item.selectedAction) item.selectedAction = defaultChoice;
+
+      const samplePreview = item.slots.slice(0, 3).map(s => `${s.day.slice(0, 3)} ${s.time} (${s.course})`).join(' • ');
+
+      return `
+        <div class="p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 hover:bg-slate-50/70">
+          <div class="min-w-0 flex-1 space-y-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-extrabold text-slate-900 text-xs">${item.facultyName}</span>
+              ${badge}
+              <span class="text-[11px] font-bold text-[#163832]">${item.slots.length} slot(s)</span>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">${samplePreview}</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <select onchange="updateAdminReviewAction(${idx}, this.value)" class="p-2 rounded-xl border border-slate-300 bg-white text-xs font-semibold min-w-[230px]">
+              <option value="pending" ${item.selectedAction === 'pending' ? 'selected' : ''}>Store Pending (Apply on Login)</option>
+              <option value="skip" ${item.selectedAction === 'skip' ? 'selected' : ''}>Skip / Do Not Import</option>
+              ${userOptionsHtml(item.selectedAction.startsWith('user:') ? item.selectedAction.slice(5) : '')}
+            </select>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  panel.classList.remove('hidden');
+}
+
+function updateAdminReviewAction(idx, value) {
+  if (pendingAdminPdfReview && pendingAdminPdfReview.items[idx]) {
+    pendingAdminPdfReview.items[idx].selectedAction = value;
+  }
+}
+
+function cancelAdminTimetableReview() {
+  pendingAdminPdfReview = null;
+  const panel = document.getElementById('tt-admin-review-panel');
+  if (panel) panel.classList.add('hidden');
+}
+
+async function confirmAndApplyAdminTimetables() {
+  if (!pendingAdminPdfReview) return;
+  const { items, fileName } = pendingAdminPdfReview;
+
+  // Group confirmed slots by target userId and pending facultyKey
+  const userSlotMap = new Map();
+  const pendingMap = new Map();
+
+  for (const item of items) {
+    const act = item.selectedAction || 'skip';
+    if (act === 'skip') continue;
+
+    if (act.startsWith('user:')) {
+      const uid = act.slice(5);
+      if (!userSlotMap.has(uid)) userSlotMap.set(uid, []);
+      userSlotMap.get(uid).push(...item.slots);
+    } else if (act === 'pending') {
+      if (!pendingMap.has(item.facultyKey)) {
+        pendingMap.set(item.facultyKey, {
+          facultyKey: item.facultyKey,
+          facultyName: item.facultyName,
+          entries: [],
+          sourceFile: fileName
+        });
+      }
+      pendingMap.get(item.facultyKey).entries.push(...item.slots);
+    }
+  }
+
+  const assignments = Array.from(userSlotMap.entries()).map(([userId, entries]) => ({ userId, entries }));
+  const pendingAssignments = Array.from(pendingMap.values());
+
+  try {
+    const res = await API.adminBulkAssignTimetables({
+      assignments,
+      pendingAssignments,
+      replaceSemester: true
+    });
+
+    saveTimetableFileMeta({ name: fileName, uploadedAt: new Date().toLocaleDateString() });
+    cancelAdminTimetableReview();
+    await renderTimetableScreen();
+    alert(`✓ Semester timetables updated!\n\n• Previous semester timetables cleared\n• ${res.updatedUsersCount || assignments.length} registered teacher(s) updated\n• ${res.pendingStoredCount || pendingAssignments.length} unregistered teacher(s) stored as pending (auto-applies when they log in)`);
+  } catch (err) {
+    alert('Failed to apply timetables: ' + err.message);
   }
 }
 
@@ -2657,77 +2823,66 @@ async function saveProfileSettings(e) {
   }
 }
 
-// 9. Interactive Master Calendar & Schedule Renderer (Shows only the logged-in person's personal schedule)
+// 9. Interactive Master Calendar (Clean Timetable-Only View)
 async function renderCalendarScreen() {
   const container = document.getElementById('calendar-grid-container');
   if (!container) return;
 
-  container.innerHTML = '<div class="p-8 text-center text-xs text-slate-500"><span class="animate-spin text-base">⏳</span><br>Loading timetable and personal calendar events...</div>';
+  container.innerHTML = '<div class="p-8 text-center text-xs text-slate-500"><span class="animate-spin text-base">⏳</span><br>Loading your weekly timetable...</div>';
 
   try {
-    // Master Calendar shows strictly the logged-in faculty's personal timetable
     const personalUserId = currentUser ? currentUser.id : '';
-
-    const [timetableRes, meetingsRes, calRes] = await Promise.all([
-      API.getTimetable(personalUserId),
-      API.getMeetings(),
-      API.getCalendarEvents()
-    ]);
+    const timetableRes = await API.getTimetable(personalUserId);
+    const timetable = (timetableRes && timetableRes.timetable) ? timetableRes.timetable : [];
 
     const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-    const timeSlots = [
-      { start: '09:00', end: '10:00', label: '09:00 - 10:00 AM' },
-      { start: '10:00', end: '11:00', label: '10:00 - 11:00 AM' },
-      { start: '11:00', end: '12:00', label: '11:00 - 12:00 PM' },
-      { start: '12:00', end: '13:00', label: '12:00 - 01:00 PM' },
-      { start: '13:00', end: '14:00', label: '01:00 - 02:00 PM (Lunch)', isBreak: true },
-      { start: '14:00', end: '15:00', label: '02:00 - 03:00 PM' },
-      { start: '15:00', end: '16:00', label: '03:00 - 04:00 PM' },
-      { start: '16:00', end: '17:00', label: '04:00 - 05:00 PM' }
+    const baseSlots = [
+      { start: '09:00', end: '10:00', label: '09:00 – 10:00 AM' },
+      { start: '10:00', end: '11:00', label: '10:00 – 11:00 AM' },
+      { start: '11:00', end: '12:00', label: '11:00 – 12:00 PM' },
+      { start: '12:00', end: '13:00', label: '12:00 – 01:00 PM' },
+      { start: '13:00', end: '14:00', label: '01:00 – 02:00 PM' },
+      { start: '14:00', end: '15:00', label: '02:00 – 03:00 PM' },
+      { start: '15:00', end: '16:00', label: '03:00 – 04:00 PM' },
+      { start: '16:00', end: '17:00', label: '04:00 – 05:00 PM' }
     ];
 
-    const timetable = (timetableRes && timetableRes.timetable) ? timetableRes.timetable : [];
-    const meetings = (meetingsRes && meetingsRes.meetings) ? meetingsRes.meetings : [];
-    const calEvents = (calRes && calRes.events) ? calRes.events : [];
+    // Include 5-6 PM and 6-7 PM if user has evening classes in their timetable
+    const hasEvening = timetable.some(t => t.time && (t.time.includes('17:') || t.time.includes('18:')));
+    const timeSlots = hasEvening
+      ? [
+          ...baseSlots,
+          { start: '17:00', end: '18:00', label: '05:00 – 06:00 PM' },
+          { start: '18:00', end: '19:00', label: '06:00 – 07:00 PM' }
+        ]
+      : baseSlots;
+
+    const toMins = (hhmm) => {
+      const parts = String(hhmm || '').trim().split(':').map(Number);
+      if (isNaN(parts[0])) return null;
+      return (parts[0] || 0) * 60 + (parts[1] || 0);
+    };
 
     let tableHtml = `
       <table class="w-full text-xs text-left border-collapse">
-        <thead class="bg-slate-50 text-slate-700 font-bold border-b border-slate-200">
+        <thead class="bg-[#f5faf6] text-[#051F20] font-bold border-b border-slate-200">
           <tr>
-            <th class="p-3.5 border-r border-slate-200 w-36 text-slate-500 uppercase tracking-wider text-[11px]">Time Slot</th>
-            ${days.map(d => `<th class="p-3.5 border-r border-slate-200 text-center min-w-[150px] font-bold text-slate-900">${d}</th>`).join('')}
+            <th class="p-3.5 border-r border-slate-200 w-36 text-[#163832] uppercase tracking-wider text-[11px]">Time Slot</th>
+            ${days.map(d => `<th class="p-3.5 border-r border-slate-200 text-center min-w-[145px] font-extrabold text-[#051F20]">${d}</th>`).join('')}
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
     `;
 
     timeSlots.forEach(slot => {
-      if (slot.isBreak) {
-        tableHtml += `
-          <tr class="bg-slate-50/70">
-            <td class="p-3 border-r border-slate-200 font-bold text-slate-400 font-mono-code">${slot.label}</td>
-            <td colspan="6" class="p-3 text-center text-slate-400 font-bold uppercase text-[11px] tracking-wider">
-              Institutional Lunch & Refreshment Window
-            </td>
-          </tr>
-        `;
-        return;
-      }
+      const slotStartM = toMins(slot.start);
+      const slotEndM = toMins(slot.end);
 
-      tableHtml += `<tr>`;
-      tableHtml += `<td class="p-3 border-r border-slate-200 font-bold text-slate-600 font-mono-code bg-slate-50/30">${slot.label}</td>`;
+      tableHtml += `<tr class="hover:bg-slate-50/40 transition">`;
+      tableHtml += `<td class="p-3 border-r border-slate-200 font-bold text-[#163832] font-mono-code bg-[#f5faf6]/60 whitespace-nowrap">${slot.label}</td>`;
 
       days.forEach(day => {
-        // 1. Check timetable class using full time-range overlap
-        const toMins = (hhmm) => {
-          const parts = String(hhmm || '').trim().split(':').map(Number);
-          if (isNaN(parts[0])) return null;
-          return (parts[0] || 0) * 60 + (parts[1] || 0);
-        };
-        const slotStartM = toMins(slot.start);
-        const slotEndM = toMins(slot.end);
-
-        const ttMatch = timetable.find(t => {
+        const matches = timetable.filter(t => {
           if (!t.day || t.day.toLowerCase() !== day.toLowerCase() || !t.time) return false;
           const rangeParts = String(t.time).split('-').map(x => x.trim());
           const tStartM = toMins(rangeParts[0]);
@@ -2737,67 +2892,34 @@ async function renderCalendarScreen() {
           }
           return tStartM < slotEndM && slotStartM < tEndM;
         });
-        
-        // 2. Check scheduled meeting by matching weekday & start hour
-        const mtgMatch = meetings.find(m => {
-          if (!m.date || !m.start_time) return false;
-          const mDay = new Date(m.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'long' });
-          return mDay.toLowerCase() === day.toLowerCase() && m.start_time.startsWith(slot.start.slice(0, 2));
-        }) || null;
 
-        // 3. Check Google Calendar event
-        const gcalMatch = calEvents.find(ev => {
-          if (!ev.start) return false;
-          const evDay = new Date(ev.start).toLocaleDateString('en-US', { weekday: 'long' });
-          return evDay.toLowerCase() === day.toLowerCase() && ev.start.includes(slot.start);
-        }) || null;
+        if (matches.length > 0) {
+          tableHtml += `<td class="p-2 border-r border-slate-100 align-top space-y-1.5">`;
+          matches.forEach(ttMatch => {
+            const isLab = (ttMatch.type || '').toLowerCase().includes('lab');
+            const cardCls = isLab
+              ? 'bg-teal-50 border-teal-200 text-teal-950'
+              : 'bg-[#DAF1DE]/70 border-[#8EB69B] text-[#051F20]';
+            const badgeCls = isLab
+              ? 'bg-teal-600 text-white'
+              : 'bg-[#163832] text-[#DAF1DE]';
+            const roomCls = isLab ? 'text-teal-800' : 'text-[#235347]';
 
-        if (ttMatch) {
-          tableHtml += `
-            <td class="p-2.5 border-r border-slate-100 align-top">
-              <div class="bg-blue-50 border border-blue-200 p-2.5 rounded-xl shadow-2xs space-y-1">
-                <div class="flex items-center justify-between">
-                  <span class="text-[9px] bg-blue-600 text-white font-bold px-1.5 py-0.5 rounded">${ttMatch.type || 'Lecture'}</span>
-                  <span class="text-[10px] text-blue-800 font-bold font-mono-code">${ttMatch.room || 'LH-101'}</span>
+            tableHtml += `
+              <div class="border ${cardCls} p-2.5 rounded-xl shadow-2xs space-y-1">
+                <div class="flex items-center justify-between gap-1">
+                  <span class="text-[9px] ${badgeCls} font-bold px-1.5 py-0.5 rounded uppercase">${ttMatch.type || 'Lecture'}</span>
+                  ${ttMatch.room ? `<span class="text-[10px] ${roomCls} font-bold font-mono-code truncate">${ttMatch.room}</span>` : ''}
                 </div>
-                <p class="font-bold text-blue-950 text-xs truncate" title="${ttMatch.course}">${ttMatch.course}</p>
-                <p class="text-[10px] text-blue-700 font-medium">Timetable Sync ✓</p>
+                <p class="font-bold text-xs leading-snug line-clamp-2" title="${ttMatch.course}">${ttMatch.course}</p>
               </div>
-            </td>
-          `;
-        } else if (mtgMatch) {
-          tableHtml += `
-            <td class="p-2.5 border-r border-slate-100 align-top">
-              <div class="bg-purple-50 border border-purple-200 p-2.5 rounded-xl shadow-2xs space-y-1">
-                <div class="flex items-center justify-between">
-                  <span class="text-[9px] bg-purple-600 text-white font-bold px-1.5 py-0.5 rounded">Meeting</span>
-                  <span class="text-[10px] text-purple-800 font-bold">MoM Active</span>
-                </div>
-                <p class="font-bold text-purple-950 text-xs truncate" title="${mtgMatch.title}">${mtgMatch.title}</p>
-                <p class="text-[10px] text-purple-700 font-medium">${mtgMatch.location || 'Senate Room'}</p>
-              </div>
-            </td>
-          `;
-        } else if (gcalMatch) {
-          tableHtml += `
-            <td class="p-2.5 border-r border-slate-100 align-top">
-              <div class="bg-emerald-50 border border-emerald-200 p-2.5 rounded-xl shadow-2xs space-y-1">
-                <div class="flex items-center justify-between">
-                  <span class="text-[9px] bg-emerald-600 text-white font-bold px-1.5 py-0.5 rounded">G-Cal</span>
-                  <span class="text-[10px] text-emerald-800 font-bold font-mono-code">${gcalMatch.room || 'Senate Room'}</span>
-                </div>
-                <p class="font-bold text-emerald-950 text-xs truncate" title="${gcalMatch.title}">${gcalMatch.title}</p>
-                <p class="text-[10px] text-emerald-700 font-medium">Google Sync ✓</p>
-              </div>
-            </td>
-          `;
+            `;
+          });
+          tableHtml += `</td>`;
         } else {
           tableHtml += `
-            <td class="p-2.5 border-r border-slate-100 align-top">
-              <div class="p-2.5 rounded-xl border border-dashed border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/20 transition text-center space-y-1 group cursor-pointer" onclick="navigateTo('create-meeting')">
-                <span class="text-[10px] text-slate-400 font-semibold block group-hover:text-indigo-600">Free Slot</span>
-                <span class="text-[9px] text-emerald-600 font-bold block">+ Schedule</span>
-              </div>
+            <td class="p-2 border-r border-slate-100 align-middle text-center">
+              <span class="text-[11px] text-slate-300 font-medium select-none">—</span>
             </td>
           `;
         }
@@ -2813,7 +2935,7 @@ async function renderCalendarScreen() {
 
     container.innerHTML = tableHtml;
   } catch (err) {
-    container.innerHTML = `<div class="p-6 text-center text-rose-600 text-xs font-bold">Error rendering calendar: ${err.message}</div>`;
+    container.innerHTML = `<div class="p-6 text-center text-rose-600 text-xs font-bold">Error rendering timetable: ${err.message}</div>`;
   }
 }
 

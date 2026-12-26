@@ -29,6 +29,15 @@ CREATE TABLE IF NOT EXISTS public.timetables (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 2b. Pending Timetables for Teachers Who Haven't Logged In Yet
+CREATE TABLE IF NOT EXISTS public.pending_timetables (
+  faculty_key TEXT PRIMARY KEY,
+  faculty_name TEXT NOT NULL,
+  entries JSONB NOT NULL DEFAULT '[]'::jsonb,
+  source_file TEXT DEFAULT '',
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- 3. Meetings Table (Isolated per owner_id)
 CREATE TABLE IF NOT EXISTS public.meetings (
   id TEXT PRIMARY KEY,
@@ -91,6 +100,7 @@ CREATE TABLE IF NOT EXISTS public.notifications (
 -- Enable Row Level Security (RLS) on all tables
 ALTER TABLE public.users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.timetables ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.pending_timetables ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.meetings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.moms ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.notifications ENABLE ROW LEVEL SECURITY;

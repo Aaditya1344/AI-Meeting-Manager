@@ -49,6 +49,11 @@ export default async function handler(req, res) {
       if (fetchErr) throw fetchErr;
 
       if (existing) {
+        if (!existing.timetable_uploaded) {
+          await claimPendingTimetableIfMatched(supabase, existing.id, existing.name);
+          const { data: refreshed } = await supabase.from("users").select("*").eq("id", existing.id).maybeSingle();
+          if (refreshed) return res.json({ success: true, user: mapDbUser(refreshed) });
+        }
         return res.json({ success: true, user: mapDbUser(existing) });
       }
 
@@ -80,7 +85,9 @@ export default async function handler(req, res) {
         .single();
       if (insErr) throw insErr;
 
-      return res.json({ success: true, user: mapDbUser(inserted) });
+      await claimPendingTimetableIfMatched(supabase, inserted.id, inserted.name);
+      const { data: refreshed } = await supabase.from("users").select("*").eq("id", inserted.id).maybeSingle();
+      return res.json({ success: true, user: mapDbUser(refreshed || inserted) });
     }
 
     // 2. Get Staff Directory (authenticated users only; public institutional fields only)
@@ -158,6 +165,54 @@ export default async function handler(req, res) {
       if (error) throw error;
       await supabase.from("users").update({ timetable_uploaded: entries.length > 0 }).eq("id", userId);
       return res.json({ success: true, entries });
+    }
+
+    // 5b. Admin-only: Bulk assign parsed semester timetables (replaces previous semester)
+    if (action === "admin_bulk_assign_timetables") {
+      const { data: caller } = await supabase.from("users").select("role, email").eq("email", authEmail).maybeSingle();
+      const exceptionEmail = (process.env.EXCEPTION_EMAIL || "aadityakumar150906@gmail.com").toLowerCase();
+      const isCallerAdmin = (caller && caller.role === "admin") || authEmail === exceptionEmail;
+      if (!isCallerAdmin) return res.status(403).json({ error: "Admin privileges required" });
+
+      const { assignments = [], pendingAssignments = [], replaceSemester = true } = req.body || {};
+
+      if (replaceSemester) {
+        // Clear previous semester timetables across all users and pending_timetables
+        await supabase.from("timetables").delete().neq("user_id", "");
+        await supabase.from("pending_timetables").delete().neq("faculty_key", "");
+        await supabase.from("users").update({ timetable_uploaded: false }).neq("id", "");
+      }
+
+      let updatedUsersCount = 0;
+      for (const item of assignments) {
+        if (!item || !item.userId) continue;
+        const entries = Array.isArray(item.entries) ? item.entries : [];
+        const { error: upErr } = await supabase
+          .from("timetables")
+          .upsert({ user_id: item.userId, entries, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+        if (!upErr) {
+          await supabase.from("users").update({ timetable_uploaded: entries.length > 0 }).eq("id", item.userId);
+          updatedUsersCount++;
+        }
+      }
+
+      let pendingStoredCount = 0;
+      for (const p of pendingAssignments) {
+        if (!p || !p.facultyKey || !p.facultyName) continue;
+        const entries = Array.isArray(p.entries) ? p.entries : [];
+        const { error: pErr } = await supabase
+          .from("pending_timetables")
+          .upsert({
+            faculty_key: p.facultyKey,
+            faculty_name: p.facultyName,
+            entries,
+            source_file: p.sourceFile || "",
+            updated_at: new Date().toISOString()
+          }, { onConflict: "faculty_key" });
+        if (!pErr) pendingStoredCount++;
+      }
+
+      return res.json({ success: true, updatedUsersCount, pendingStoredCount });
     }
 
     // 6. Meetings (Strictly isolated to owner_id = current userId)
@@ -347,4 +402,38 @@ function mapDbMoM(m) {
     summary: m.summary,
     actionItems: m.action_items || []
   };
+}
+
+function normalizeFacultyKey(raw) {
+  return String(raw || "")
+    .toLowerCase()
+    .replace(/\((vf|jrf|srf|coordinator|theory|lab|gp\d*|gr\.?\s*[a-z0-9]+)\)/gi, " ")
+    .replace(/\b(prof|dr|mr|mrs|ms|km|gs|shri|smt)\.?\b/gi, " ")
+    .replace(/[^a-z\s]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+async function claimPendingTimetableIfMatched(supabase, userId, userName) {
+  try {
+    const userKey = normalizeFacultyKey(userName);
+    if (!userKey) return false;
+    const { data: allPending } = await supabase.from("pending_timetables").select("*");
+    if (!allPending || allPending.length === 0) return false;
+
+    const exactMatches = allPending.filter(p => p.faculty_key === userKey);
+    if (exactMatches.length === 1) {
+      const matched = exactMatches[0];
+      await supabase.from("timetables").upsert(
+        { user_id: userId, entries: matched.entries || [], updated_at: new Date().toISOString() },
+        { onConflict: "user_id" }
+      );
+      await supabase.from("users").update({ timetable_uploaded: (matched.entries || []).length > 0 }).eq("id", userId);
+      await supabase.from("pending_timetables").delete().eq("faculty_key", matched.faculty_key);
+      return true;
+    }
+    return false;
+  } catch {
+    return false;
+  }
 }

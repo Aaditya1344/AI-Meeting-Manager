@@ -1,7 +1,17 @@
 {
   "appId": "ac.igdtuw.meetflow",
-  "appName": "Meeting Manager",
+  "appName": "MeetFlow",
   "webDir": "public",
+  "server": {
+    "url": "https://ai-meeting-manager-psi.vercel.app",
+    "cleartext": false,
+    "allowNavigation": [
+      "ai-meeting-manager-psi.vercel.app",
+      "accounts.google.com",
+      "*.google.com",
+      "*.googleusercontent.com"
+    ]
+  },
   "android": {
     "allowMixedContent": true
   }

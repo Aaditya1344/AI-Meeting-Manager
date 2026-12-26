@@ -606,6 +606,40 @@ const API = {
   updateTimetableEntry(entry) {
     return this.request('/timetable/entry', { method: 'POST', body: JSON.stringify(entry) });
   },
+  async adminBulkAssignTimetables(payload) {
+    const dbRes = await this.dbCall('admin_bulk_assign_timetables', payload);
+    if (dbRes && dbRes.success) return dbRes;
+
+    // Local fallback
+    const { assignments = [], pendingAssignments = [], replaceSemester = true } = payload || {};
+    let timetables = replaceSemester ? {} : getLocalStore('timetables', {});
+    let pending = replaceSemester ? {} : getLocalStore('pending_timetables', {});
+    const users = getLocalStore('users', INITIAL_STAFF);
+    if (replaceSemester) {
+      users.forEach(u => { u.timetableUploaded = false; });
+    }
+
+    let updatedUsersCount = 0;
+    assignments.forEach(a => {
+      if (!a || !a.userId) return;
+      timetables[a.userId] = a.entries || [];
+      const u = users.find(usr => usr.id === a.userId);
+      if (u) u.timetableUploaded = (a.entries || []).length > 0;
+      updatedUsersCount++;
+    });
+
+    let pendingStoredCount = 0;
+    pendingAssignments.forEach(p => {
+      if (!p || !p.facultyKey) return;
+      pending[p.facultyKey] = p;
+      pendingStoredCount++;
+    });
+
+    setLocalStore('timetables', timetables);
+    setLocalStore('pending_timetables', pending);
+    setLocalStore('users', users);
+    return { success: true, updatedUsersCount, pendingStoredCount };
+  },
 
   // Calendar
   getCalendarEvents() {
