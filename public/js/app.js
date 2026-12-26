@@ -489,6 +489,123 @@ async function renderDashboard() {
 
 // 2. Timetable Screen & Upload Renderer
 let currentTimetableEntries = [];
+let ttContextTarget = null;
+let ttLongPressTimer = null;
+
+function getTimetableFileMetaKey() {
+  const uid = currentUser ? currentUser.id : 'default';
+  return 'meetflow_tt_file_' + uid;
+}
+
+function getSavedTimetableFileMeta() {
+  try {
+    const raw = localStorage.getItem(getTimetableFileMetaKey());
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function saveTimetableFileMeta(meta) {
+  try {
+    if (meta) localStorage.setItem(getTimetableFileMetaKey(), JSON.stringify(meta));
+    else localStorage.removeItem(getTimetableFileMetaKey());
+  } catch (e) {}
+}
+
+function handleTimetableDragOver(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  const dz = document.getElementById('tt-drop-zone');
+  if (dz) dz.classList.add('bg-[#DAF1DE]/70', 'border-[#163832]');
+}
+
+function handleTimetableDragLeave(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  const dz = document.getElementById('tt-drop-zone');
+  if (dz) dz.classList.remove('bg-[#DAF1DE]/70', 'border-[#163832]');
+}
+
+function handleTimetableDrop(e) {
+  e.preventDefault();
+  e.stopPropagation();
+  const dz = document.getElementById('tt-drop-zone');
+  if (dz) dz.classList.remove('bg-[#DAF1DE]/70', 'border-[#163832]');
+  const files = e.dataTransfer && e.dataTransfer.files;
+  if (files && files.length > 0) {
+    processTimetableFile(files[0]);
+  }
+}
+
+function startTimetableLongPress(e, mode, index) {
+  clearTimeout(ttLongPressTimer);
+  const touch = e.touches && e.touches[0];
+  const clientX = touch ? touch.clientX : 120;
+  const clientY = touch ? touch.clientY : 200;
+  ttLongPressTimer = setTimeout(() => {
+    openTimetableContextMenu(null, mode, index, clientX, clientY);
+  }, 550);
+}
+
+function cancelTimetableLongPress() {
+  clearTimeout(ttLongPressTimer);
+}
+
+function openTimetableContextMenu(e, mode, index, fallbackX = 0, fallbackY = 0) {
+  if (e) e.preventDefault();
+  ttContextTarget = { mode, index };
+  const menu = document.getElementById('tt-context-menu');
+  const removeLabel = document.getElementById('tt-context-remove-label');
+  if (!menu) return;
+
+  if (removeLabel) {
+    removeLabel.innerText = mode === 'file' ? 'Remove Timetable' : 'Remove Slot';
+  }
+
+  const x = e ? e.clientX : fallbackX;
+  const y = e ? e.clientY : fallbackY;
+  const maxX = window.innerWidth - 205;
+  const maxY = window.innerHeight - 100;
+  menu.style.left = Math.max(8, Math.min(x, maxX)) + 'px';
+  menu.style.top = Math.max(8, Math.min(y, maxY)) + 'px';
+  menu.classList.remove('hidden');
+}
+
+function closeTimetableContextMenu() {
+  const menu = document.getElementById('tt-context-menu');
+  if (menu) menu.classList.add('hidden');
+}
+
+document.addEventListener('click', (e) => {
+  const menu = document.getElementById('tt-context-menu');
+  if (menu && !menu.classList.contains('hidden') && !menu.contains(e.target)) {
+    closeTimetableContextMenu();
+  }
+});
+
+function handleTimetableContextUpdate() {
+  closeTimetableContextMenu();
+  const input = document.getElementById('tt-file-input');
+  if (input) input.click();
+}
+
+async function handleTimetableContextRemove() {
+  const target = ttContextTarget;
+  closeTimetableContextMenu();
+  if (!target) return;
+
+  if (target.mode === 'file') {
+    saveTimetableFileMeta(null);
+    currentTimetableEntries = [];
+    await API.saveTimetableEntries([]);
+    const statusEl = document.getElementById('tt-upload-status');
+    if (statusEl) statusEl.classList.add('hidden');
+    await renderTimetableScreen();
+  } else if (typeof target.index === 'number') {
+    await removeTimetableEntry(target.index);
+  }
+}
 
 async function renderTimetableScreen() {
   try {
@@ -499,13 +616,49 @@ async function renderTimetableScreen() {
     const countEl = document.getElementById('tt-total-entries');
     if (countEl) countEl.innerText = `${entries.length} ${entries.length === 1 ? 'Entry' : 'Entries'}`;
 
+    // Render uploaded timetable file card if present
+    const fileContainer = document.getElementById('tt-uploaded-files-container');
+    const fileMeta = getSavedTimetableFileMeta();
+    if (fileContainer) {
+      if (fileMeta || entries.length > 0) {
+        const displayName = fileMeta ? fileMeta.name : 'Saved Personal Timetable';
+        const displaySub = fileMeta
+          ? `Uploaded ${fileMeta.uploadedAt} • ${entries.length} slot(s) synced`
+          : `${entries.length} slot(s) synced with Master Calendar`;
+        fileContainer.classList.remove('hidden');
+        fileContainer.innerHTML = `
+          <div oncontextmenu="openTimetableContextMenu(event, 'file', null)"
+               ontouchstart="startTimetableLongPress(event, 'file', null)"
+               ontouchend="cancelTimetableLongPress()"
+               ontouchmove="cancelTimetableLongPress()"
+               class="bg-white rounded-2xl border-2 border-[#8EB69B] p-4 shadow-xs flex items-center justify-between gap-3 cursor-context-menu select-none hover:bg-[#DAF1DE]/25 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-10 h-10 rounded-xl bg-[#163832] text-[#DAF1DE] flex items-center justify-center text-lg shrink-0">📅</div>
+              <div class="min-w-0">
+                <p class="text-xs font-extrabold text-[#051F20] truncate">${displayName}</p>
+                <p class="text-[11px] text-[#235347] font-medium truncate">${displaySub}</p>
+              </div>
+            </div>
+            <span class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full shrink-0">Right-click / Hold for options</span>
+          </div>
+        `;
+      } else {
+        fileContainer.classList.add('hidden');
+        fileContainer.innerHTML = '';
+      }
+    }
+
     const listEl = document.getElementById('tt-entries-list');
     if (listEl) {
       if (entries.length === 0) {
-        listEl.innerHTML = `<div class="p-6 text-center text-slate-400">No timetable entries added yet. Add a class slot above or upload a CSV timetable.</div>`;
+        listEl.innerHTML = `<div class="p-6 text-center text-slate-400">No timetable entries added yet. Drag &amp; drop a file or add a class slot above.</div>`;
       } else {
         listEl.innerHTML = entries.map((t, idx) => `
-          <div class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition">
+          <div oncontextmenu="openTimetableContextMenu(event, 'slot', ${idx})"
+               ontouchstart="startTimetableLongPress(event, 'slot', ${idx})"
+               ontouchend="cancelTimetableLongPress()"
+               ontouchmove="cancelTimetableLongPress()"
+               class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition cursor-context-menu select-none">
             <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
               <span class="px-2 py-0.5 rounded-md bg-[#DAF1DE] text-[#051F20] font-bold text-[11px] border border-[#8EB69B] shrink-0">${t.day || 'Day'}</span>
               <span class="font-mono-code font-bold text-[#163832] shrink-0">${t.time || ''}</span>
@@ -513,9 +666,6 @@ async function renderTimetableScreen() {
               ${t.room ? `<span class="text-[11px] text-slate-500">• ${t.room}</span>` : ''}
               <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">${t.type || 'Lecture'}</span>
             </div>
-            <button type="button" onclick="removeTimetableEntry(${idx})" class="px-2.5 py-1 text-[11px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded-lg transition cursor-pointer shrink-0">
-              Remove
-            </button>
           </div>
         `).join('');
       }
@@ -557,23 +707,21 @@ async function addTimetableEntry(e) {
 async function removeTimetableEntry(idx) {
   if (idx < 0 || idx >= currentTimetableEntries.length) return;
   currentTimetableEntries.splice(idx, 1);
+  if (currentTimetableEntries.length === 0) {
+    saveTimetableFileMeta(null);
+  }
   await API.saveTimetableEntries(currentTimetableEntries);
-  await renderTimetableScreen();
-}
-
-async function clearAllTimetable() {
-  if (currentTimetableEntries.length === 0) return;
-  currentTimetableEntries = [];
-  await API.saveTimetableEntries([]);
-  const statusEl = document.getElementById('tt-upload-status');
-  if (statusEl) statusEl.classList.add('hidden');
   await renderTimetableScreen();
 }
 
 async function handleTimetableFileUpload(inputElement) {
   if (!inputElement.files || !inputElement.files[0]) return;
+  await processTimetableFile(inputElement.files[0]);
+  inputElement.value = '';
+}
 
-  const file = inputElement.files[0];
+async function processTimetableFile(file) {
+  if (!file) return;
   const statusEl = document.getElementById('tt-upload-status');
   if (statusEl) {
     statusEl.innerHTML = `<span class="text-[#163832] font-bold flex items-center gap-1.5"><span class="animate-spin">⏳</span> Processing ${file.name}...</span>`;
@@ -587,7 +735,7 @@ async function handleTimetableFileUpload(inputElement) {
       const parsed = [];
       lines.forEach((line, i) => {
         const cols = line.split(',').map(c => c.trim().replace(/^"|"$/g, ''));
-        if (i === 0 && cols[0] && cols[0].toLowerCase() === 'day') return; // skip header
+        if (i === 0 && cols[0] && cols[0].toLowerCase() === 'day') return;
         if (cols.length >= 3 && cols[0] && cols[1] && cols[2]) {
           parsed.push({
             day: cols[0],
@@ -603,7 +751,8 @@ async function handleTimetableFileUpload(inputElement) {
         throw new Error('No valid CSV rows found. Expected columns: Day, Time, Course, Room, Type');
       }
 
-      currentTimetableEntries = [...currentTimetableEntries, ...parsed];
+      currentTimetableEntries = parsed;
+      saveTimetableFileMeta({ name: file.name, uploadedAt: new Date().toLocaleDateString() });
       await API.saveTimetableEntries(currentTimetableEntries);
 
       if (statusEl) {
@@ -614,34 +763,34 @@ async function handleTimetableFileUpload(inputElement) {
         `;
       }
       await renderTimetableScreen();
-      inputElement.value = '';
       return;
     }
 
-    // Try live backend OCR if configured, otherwise guide user to add slots directly
     if (API.baseUrl) {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('userId', currentUser ? currentUser.id : '');
       const res = await API.uploadTimetableFile(formData);
       if (res && Array.isArray(res.entries) && res.entries.length > 0) {
-        currentTimetableEntries = [...currentTimetableEntries, ...res.entries];
+        currentTimetableEntries = res.entries;
+        saveTimetableFileMeta({ name: file.name, uploadedAt: new Date().toLocaleDateString() });
         await API.saveTimetableEntries(currentTimetableEntries);
         await renderTimetableScreen();
-        inputElement.value = '';
         return;
       }
     }
 
+    saveTimetableFileMeta({ name: file.name, uploadedAt: new Date().toLocaleDateString() });
+    await renderTimetableScreen();
+
     if (statusEl) {
       statusEl.innerHTML = `
         <div class="p-3 bg-amber-50 border border-amber-200 rounded-xl text-amber-900 text-xs">
-          <p class="font-bold">File "${file.name}" selected.</p>
+          <p class="font-bold">File "${file.name}" attached.</p>
           <p class="mt-0.5 text-[11px]">Automatic PDF/Image OCR requires a dedicated OCR backend, or you can upload a <strong>.csv</strong> file or add your class slots directly using the <strong>Add Timetable Slot</strong> form below to sync with Master Calendar immediately.</p>
         </div>
       `;
     }
-    inputElement.value = '';
   } catch (err) {
     if (statusEl) {
       statusEl.innerHTML = `<span class="text-rose-600 font-bold">Upload Error: ${err.message}</span>`;
