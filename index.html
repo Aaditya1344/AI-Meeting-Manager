@@ -234,40 +234,36 @@
         </svg>
       </div>
 
-      <!-- SCREEN 1: LOGIN (HIDDEN BY DEFAULT UNTIL SESSION CHECK COMPLETES) -->
-      <section id="screen-login" class="hidden relative min-h-full flex items-center justify-center p-4 sm:p-8 overflow-hidden bg-[#24332C]">
-        <!-- Ambient Animated Gradient Orbs (Always-on Fallback Movement Layer) -->
+      <!-- SCREEN 1: LOGIN (SPATIAL UI + VIDEO-STYLE STAGGERED REVEAL) -->
+      <section id="screen-login" class="hidden relative min-h-full flex items-center justify-center p-4 sm:p-8 overflow-hidden bg-[#F2F0EC]">
+        <!-- Subtle Spatial Ambient Orbs Matching Website Palette -->
         <div class="absolute inset-0 overflow-hidden pointer-events-none">
-          <div class="login-orb-1 absolute -top-32 -left-32 w-[32rem] h-[32rem] rounded-full bg-[#39513E]/60 blur-3xl"></div>
-          <div class="login-orb-2 absolute -bottom-32 -right-32 w-[34rem] h-[34rem] rounded-full bg-[#A99077]/25 blur-3xl"></div>
-          <div class="absolute inset-0 bg-gradient-to-br from-[#24332C]/80 via-[#24332C]/65 to-[#39513E]/80"></div>
+          <div class="login-orb-1 absolute -top-32 -left-24 w-[28rem] h-[28rem] rounded-full bg-[#39513E]/18 blur-3xl"></div>
+          <div class="login-orb-2 absolute -bottom-32 -right-24 w-[30rem] h-[30rem] rounded-full bg-[#936D2E]/14 blur-3xl"></div>
+          <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[36rem] h-[36rem] rounded-full bg-[#A99077]/15 blur-3xl"></div>
         </div>
 
-        <!-- Background Abstract Movement Video -->
-        <video autoplay muted loop playsinline aria-hidden="true" class="absolute inset-0 w-full h-full object-cover opacity-50 mix-blend-screen pointer-events-none">
-          <source src="https://videos.pexels.com/video-files/3129671/3129671-uhd_2560_1440_30fps.mp4" type="video/mp4">
-          <source src="https://videos.pexels.com/video-files/856973/856973-hd_1920_1080_25fps.mp4" type="video/mp4">
-        </video>
-
-        <!-- Subtle Dark Vignette Overlay for Crisp Contrast -->
-        <div class="absolute inset-0 bg-gradient-to-t from-[#24332C]/85 via-[#24332C]/40 to-[#24332C]/75 backdrop-blur-[2px] pointer-events-none"></div>
-
-        <!-- Glassmorphic Login Card -->
-        <div class="relative z-10 max-w-md w-full bg-white/95 backdrop-blur-xl rounded-3xl border border-[#A99077]/50 shadow-[0_24px_60px_rgba(5,31,32,0.55)] p-7 sm:p-9 space-y-6">
-          <div class="text-center space-y-2.5">
-            <div class="mx-auto w-20 h-20 bg-white rounded-2xl flex items-center justify-center shadow-lg p-1.5 border-2 border-[#39513E]">
+        <!-- Centered Spatial Glass Login Card -->
+        <div class="relative z-10 max-w-md w-full bg-white/75 backdrop-blur-2xl rounded-3xl border border-[#A99077]/45 shadow-[0_24px_60px_-12px_rgba(36,51,44,0.18),inset_0_1px_0_rgba(255,255,255,0.9)] p-8 sm:p-10 space-y-6">
+          <div class="text-center space-y-3">
+            <!-- Step 1: Logo Emblem Reveal -->
+            <div class="login-anim-step-1 mx-auto w-20 h-20 bg-white/90 rounded-2xl flex items-center justify-center shadow-[0_10px_28px_-6px_rgba(36,51,44,0.2)] p-1.5 border border-[#A99077]/60">
               <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" class="w-full h-full object-contain rounded-xl">
             </div>
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F2F0EC] text-[#24332C] text-[10px] font-extrabold uppercase tracking-wider border border-[#A99077]/60">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#39513E] animate-pulse"></span>
-              <span>MeetFlow &bull; Institutional Portal</span>
+
+            <!-- Step 2: Portal Pill & Heading Reveal -->
+            <div class="login-anim-step-2 space-y-2.5">
+              <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#24332C] text-[#F2F0EC] text-[10px] font-extrabold uppercase tracking-wider shadow-xs">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#936D2E] animate-pulse"></span>
+                <span>MeetFlow &bull; Institutional Portal</span>
+              </div>
+              <h1 class="text-lg sm:text-xl font-black text-[#24332C] tracking-tight leading-snug">Indira Gandhi Delhi Technical University for Women</h1>
             </div>
-            <h1 class="text-lg sm:text-xl font-black text-[#24332C] tracking-tight leading-snug">Indira Gandhi Delhi Technical University for Women</h1>
           </div>
 
-          <!-- Primary Google Identity Services Sign-In -->
-          <div class="bg-[#F2F0EC]/45 border border-[#A99077]/60 rounded-2xl p-4 space-y-3 text-center">
-            <p class="text-[11px] font-bold text-[#24332C] uppercase tracking-wider">Google Workspace Single Sign-On</p>
+          <!-- Step 3: Google Sign-In Container Reveal -->
+          <div class="login-anim-step-3 bg-[#F2F0EC]/80 border border-[#A99077]/50 rounded-2xl p-5 space-y-3 text-center shadow-inner">
+            <p class="text-[11px] font-bold text-[#39513E] uppercase tracking-wider">Google Workspace Single Sign-On</p>
             <div id="gbtn" class="flex justify-center min-h-[44px]"></div>
             <script src="https://accounts.google.com/gsi/client" onload="initGoogle()" async></script>
             <script>
@@ -308,8 +304,10 @@
               }
             }
             </script>
-            <p class="text-[10px] text-[#39513E] font-medium">Verified via <span class="font-bold">@igdtuw.ac.in</span> institutional domain policy</p>
           </div>
+
+          <!-- Step 4: Domain Policy Footer Reveal -->
+          <p class="login-anim-step-4 text-center text-[10px] text-[#39513E] font-medium">Verified via <span class="font-bold text-[#24332C]">@igdtuw.ac.in</span> institutional domain policy</p>
         </div>
       </section>
 

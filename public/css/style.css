@@ -256,3 +256,45 @@ input, select, textarea, button {
   transform: translateY(-2px);
   box-shadow: 0 14px 28px -10px rgba(36, 51, 44, 0.18);
 }
+
+/* Staggered Login Entrance Animation (Video-style reveal) */
+@keyframes loginLogoReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.92);
+    filter: blur(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
+}
+@keyframes loginItemReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+.login-anim-step-1 {
+  opacity: 0;
+  animation: loginLogoReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.05s forwards;
+}
+.login-anim-step-2 {
+  opacity: 0;
+  animation: loginItemReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.24s forwards;
+}
+.login-anim-step-3 {
+  opacity: 0;
+  animation: loginItemReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.44s forwards;
+}
+.login-anim-step-4 {
+  opacity: 0;
+  animation: loginItemReveal 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.62s forwards;
+}
