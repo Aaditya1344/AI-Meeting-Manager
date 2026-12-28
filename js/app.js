@@ -17,6 +17,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function hideAppSplashScreen() {
+  try { localStorage.removeItem('meetflow_just_signed_in'); } catch (e) {}
   const splash = document.getElementById('app-splash-screen');
   if (!splash) return;
   splash.style.opacity = '0';
@@ -167,29 +168,14 @@ async function logoutUser() {
   try {
     await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
   } catch (e) {}
-  try {
-    if (typeof google !== 'undefined' && google.accounts && google.accounts.id) {
-      google.accounts.id.disableAutoSelect();
-    }
-  } catch (e) {}
   API.setUserId(null);
   currentUser = null;
   localStorage.removeItem('meetflow_user_id');
   localStorage.removeItem('meetflow_auth_user');
+  localStorage.removeItem('meetflow_just_signed_in');
 
-  const nameEl = document.getElementById('user-display-name');
-  if (nameEl) nameEl.innerText = 'Faculty Member';
-  const roleEl = document.getElementById('user-display-role');
-  if (roleEl) roleEl.innerText = 'IGDTUW';
-  const emailEl = document.getElementById('user-display-email');
-  if (emailEl) emailEl.innerText = '';
-  const avatarEl = document.getElementById('user-avatar');
-  if (avatarEl) avatarEl.innerText = '--';
-
-  const adminNavGroup = document.getElementById('admin-nav-group');
-  if (adminNavGroup) adminNavGroup.classList.add('hidden');
-
-  navigateTo('login');
+  // Reload cleanly so Google Sign-In initializes once and keeps saved account options visible
+  location.reload();
 }
 
 // Screen Navigation

@@ -78,8 +78,8 @@
 </head>
 <body class="bg-[#F2F0EC] text-slate-800 antialiased h-screen overflow-hidden flex flex-col font-sans">
 
-  <!-- Animated Spatial Glass Splash Screen (5-Color Earthy Palette) -->
-  <div id="app-splash-screen" class="fixed inset-0 z-[200] bg-[#F2F0EC] flex flex-col items-center justify-center transition-opacity duration-300 overflow-hidden">
+  <!-- Animated Spatial Glass Splash Screen (Shown ONLY after sign-in / when resuming an active session) -->
+  <div id="app-splash-screen" class="hidden fixed inset-0 z-[200] bg-[#F2F0EC] flex flex-col items-center justify-center transition-opacity duration-300 overflow-hidden">
     <div class="absolute inset-0 pointer-events-none" style="background-image: radial-gradient(at 25% 25%, rgba(57, 81, 62, 0.16) 0px, transparent 55%), radial-gradient(at 78% 75%, rgba(169, 144, 119, 0.22) 0px, transparent 55%), radial-gradient(at 50% 50%, rgba(147, 109, 46, 0.08) 0px, transparent 60%);"></div>
     <div class="relative flex items-center justify-center">
       <div class="splash-ring-animate absolute w-28 h-28 rounded-full bg-gradient-to-tr from-[#24332C] via-[#936D2E] to-[#A99077] opacity-45 blur-md"></div>
@@ -89,6 +89,13 @@
     </div>
     <p class="relative mt-6 text-xs font-extrabold tracking-[0.24em] uppercase text-[#24332C]">MeetFlow</p>
   </div>
+  <script>
+    try {
+      if (localStorage.getItem('meetflow_auth_user') || localStorage.getItem('meetflow_just_signed_in')) {
+        document.getElementById('app-splash-screen').classList.remove('hidden');
+      }
+    } catch (e) {}
+  </script>
 
   <!-- Top App Navigation Bar (Deep Spruce Green with Soft Sage Accent Line) -->
   <header id="app-header" class="hidden bg-[#24332C] border-b-4 border-[#A99077] h-16 px-3 sm:px-5 flex items-center justify-between shrink-0 z-30 shadow-md">
@@ -264,33 +271,41 @@
             <div id="gbtn" class="flex justify-center min-h-[44px]"></div>
             <script src="https://accounts.google.com/gsi/client" onload="initGoogle()" async></script>
             <script>
+            let googleInitialized = false;
             function initGoogle() {
               if (typeof google === 'undefined' || !google.accounts || !google.accounts.id) return;
-              google.accounts.id.disableAutoSelect();
-              google.accounts.id.initialize({
-                client_id: "382650062693-tfmb5ccmpmiakoh4g98cspapmamq8oik.apps.googleusercontent.com",
-                auto_select: false,
-                use_fedcm_for_prompt: false,
-                use_fedcm_for_button: false,
-                ux_mode: "popup",
-                callback: async ({ credential }) => {
-                  const r = await fetch("/api/auth/google", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json" },
-                    body: JSON.stringify({ credential })
-                  });
-                  if (!r.ok) {
-                    let msg = "This account is not allowed.";
-                    try {
-                      const err = await r.json();
-                      if (err && err.error) msg = err.error;
-                    } catch (e) {}
-                    return alert(msg);
+              if (!googleInitialized) {
+                googleInitialized = true;
+                google.accounts.id.initialize({
+                  client_id: "382650062693-tfmb5ccmpmiakoh4g98cspapmamq8oik.apps.googleusercontent.com",
+                  auto_select: false,
+                  use_fedcm_for_prompt: false,
+                  use_fedcm_for_button: false,
+                  ux_mode: "popup",
+                  callback: async ({ credential }) => {
+                    const r = await fetch("/api/auth/google", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ credential })
+                    });
+                    if (!r.ok) {
+                      let msg = "This account is not allowed.";
+                      try {
+                        const err = await r.json();
+                        if (err && err.error) msg = err.error;
+                      } catch (e) {}
+                      return alert(msg);
+                    }
+                    try { localStorage.setItem('meetflow_just_signed_in', '1'); } catch (e) {}
+                    location.reload();
                   }
-                  location.reload(); // on load, check the session via your API
-                }
-              });
-              google.accounts.id.renderButton(document.getElementById("gbtn"), { theme: "outline", size: "large" });
+                });
+              }
+              const btnEl = document.getElementById("gbtn");
+              if (btnEl) {
+                btnEl.innerHTML = '';
+                google.accounts.id.renderButton(btnEl, { theme: "outline", size: "large" });
+              }
             }
             </script>
             <p class="text-[10px] text-[#39513E] font-medium">Verified via <span class="font-bold">@igdtuw.ac.in</span> institutional domain policy</p>
