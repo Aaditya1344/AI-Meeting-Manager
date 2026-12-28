@@ -144,3 +144,35 @@ input, select, textarea, button {
 .login-orb-2 {
   animation: floatOrbReverse 20s ease-in-out infinite;
 }
+
+/* Splash Screen (Video-0 style dark screen with animated shifting glow) */
+@keyframes splashGlowPulse {
+  0%, 100% {
+    transform: scale(1);
+    filter: drop-shadow(0 0 18px rgba(142, 182, 155, 0.55)) drop-shadow(0 0 36px rgba(35, 83, 71, 0.45));
+  }
+  50% {
+    transform: scale(1.06);
+    filter: drop-shadow(0 0 28px rgba(218, 241, 222, 0.85)) drop-shadow(0 0 56px rgba(52, 211, 153, 0.55));
+  }
+}
+@keyframes splashRingSpin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+.splash-logo-animate {
+  animation: splashGlowPulse 2.4s ease-in-out infinite;
+}
+.splash-ring-animate {
+  animation: splashRingSpin 3.5s linear infinite;
+}
+
+/* Pull-to-Refresh Wave (Video-1 style curved wave + suspended emblem) */
+#ptr-indicator {
+  height: 0;
+  overflow: hidden;
+  transition: height 0.22s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.2s ease;
+}
+#ptr-indicator.ptr-dragging {
+  transition: none;
+}

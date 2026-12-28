@@ -76,7 +76,18 @@
   <link rel="stylesheet" href="/css/style.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
-<body class="bg-[#f5faf6] text-slate-800 antialiased h-screen overflow-hidden flex flex-col font-sans">
+<body class="bg-[#051F20] text-slate-800 antialiased h-screen overflow-hidden flex flex-col font-sans">
+
+  <!-- Animated Startup Splash Screen (Prevents login flash while verifying session / loading) -->
+  <div id="app-splash-screen" class="fixed inset-0 z-[200] bg-[#050a09] flex flex-col items-center justify-center transition-opacity duration-300">
+    <div class="relative flex items-center justify-center">
+      <div class="splash-ring-animate absolute w-28 h-28 rounded-full bg-gradient-to-tr from-[#235347] via-[#8EB69B] to-[#DAF1DE] opacity-40 blur-md"></div>
+      <div class="splash-logo-animate relative w-20 h-20 rounded-3xl bg-[#0B2B26] border border-[#8EB69B]/50 p-2.5 flex items-center justify-center shadow-2xl">
+        <img src="/images/igdtuw-logo.png" alt="MeetFlow" class="w-full h-full object-contain rounded-2xl">
+      </div>
+    </div>
+    <p class="mt-6 text-xs font-bold tracking-[0.22em] uppercase text-[#8EB69B]/90">MeetFlow</p>
+  </div>
 
   <!-- Top App Navigation Bar (Deep Spruce Green with Soft Sage Accent Line) -->
   <header id="app-header" class="hidden bg-[#0B2B26] border-b-4 border-[#8EB69B] h-16 px-3 sm:px-5 flex items-center justify-between shrink-0 z-30 shadow-md">
@@ -203,8 +214,20 @@
     <!-- Main Content Canvas (Themed Sage Background) -->
     <main class="flex-1 bg-[#f5faf6] overflow-y-auto relative" id="main-content-canvas">
 
-      <!-- SCREEN 1: LOGIN (SHOWN BY DEFAULT) -->
-      <section id="screen-login" class="relative min-h-full flex items-center justify-center p-4 sm:p-8 overflow-hidden bg-[#051F20]">
+      <!-- Pull-to-Refresh Curved Wave + Floating Emblem (Mobile) -->
+      <div id="ptr-indicator" class="w-full bg-[#050a09] relative flex items-end justify-center select-none pointer-events-none">
+        <div id="ptr-logo-wrap" class="relative z-10 mb-2 flex items-center justify-center transition-transform duration-150">
+          <div class="w-9 h-9 rounded-full bg-[#0B2B26] border border-[#8EB69B]/70 p-1 shadow-[0_0_16px_rgba(142,182,155,0.65)] flex items-center justify-center">
+            <img src="/images/igdtuw-logo.png" alt="Refreshing" class="w-full h-full object-contain rounded-full">
+          </div>
+        </div>
+        <svg id="ptr-wave-svg" viewBox="0 0 400 40" preserveAspectRatio="none" class="absolute bottom-0 left-0 w-full h-8">
+          <path id="ptr-wave-path" d="M0,40 Q200,0 400,40 L400,40 L0,40 Z" fill="#f5faf6"></path>
+        </svg>
+      </div>
+
+      <!-- SCREEN 1: LOGIN (HIDDEN BY DEFAULT UNTIL SESSION CHECK COMPLETES) -->
+      <section id="screen-login" class="hidden relative min-h-full flex items-center justify-center p-4 sm:p-8 overflow-hidden bg-[#051F20]">
         <!-- Ambient Animated Gradient Orbs (Always-on Fallback Movement Layer) -->
         <div class="absolute inset-0 overflow-hidden pointer-events-none">
           <div class="login-orb-1 absolute -top-32 -left-32 w-[32rem] h-[32rem] rounded-full bg-[#235347]/60 blur-3xl"></div>
@@ -222,21 +245,21 @@
         <div class="absolute inset-0 bg-gradient-to-t from-[#051F20]/85 via-[#051F20]/40 to-[#0B2B26]/75 backdrop-blur-[2px] pointer-events-none"></div>
 
         <!-- Glassmorphic Login Card -->
-        <div class="relative z-10 max-w-md w-full bg-white/95 backdrop-blur-xl rounded-3xl border border-[#8EB69B]/50 shadow-[0_24px_60px_rgba(5,31,32,0.55)] p-7 sm:p-9 space-y-6">
+        <div class="relative z-10 max-w-md w-full bg-[#0B2B26]/90 sm:bg-white/95 backdrop-blur-xl rounded-3xl border border-[#8EB69B]/50 shadow-[0_24px_60px_rgba(5,31,32,0.75)] p-7 sm:p-9 space-y-6">
           <div class="text-center space-y-2.5">
-            <div class="mx-auto w-20 h-20 bg-white rounded-2xl flex items-center justify-center shadow-lg p-1.5 border-2 border-[#163832]">
+            <div class="mx-auto w-20 h-20 bg-white rounded-2xl flex items-center justify-center shadow-lg p-1.5 border-2 border-[#8EB69B] sm:border-[#163832]">
               <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" class="w-full h-full object-contain rounded-xl">
             </div>
             <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DAF1DE] text-[#051F20] text-[10px] font-extrabold uppercase tracking-wider border border-[#8EB69B]/60">
               <span class="w-1.5 h-1.5 rounded-full bg-[#163832] animate-pulse"></span>
               <span>MeetFlow &bull; Institutional Portal</span>
             </div>
-            <h1 class="text-lg sm:text-xl font-black text-[#051F20] tracking-tight leading-snug">Indira Gandhi Delhi Technical University for Women</h1>
+            <h1 class="text-lg sm:text-xl font-black text-[#DAF1DE] sm:text-[#051F20] tracking-tight leading-snug">Indira Gandhi Delhi Technical University for Women</h1>
           </div>
 
           <!-- Primary Google Identity Services Sign-In -->
-          <div class="bg-[#DAF1DE]/45 border border-[#8EB69B]/60 rounded-2xl p-4 space-y-3 text-center">
-            <p class="text-[11px] font-bold text-[#0B2B26] uppercase tracking-wider">Google Workspace Single Sign-On</p>
+          <div class="bg-[#163832]/80 sm:bg-[#DAF1DE]/45 border border-[#8EB69B]/60 rounded-2xl p-4 space-y-3 text-center">
+            <p class="text-[11px] font-bold text-[#DAF1DE] sm:text-[#0B2B26] uppercase tracking-wider">Google Workspace Single Sign-On</p>
             <div id="gbtn" class="flex justify-center min-h-[44px]"></div>
             <script src="https://accounts.google.com/gsi/client" onload="initGoogle()" async></script>
             <script>
@@ -269,7 +292,7 @@
               google.accounts.id.renderButton(document.getElementById("gbtn"), { theme: "outline", size: "large" });
             }
             </script>
-            <p class="text-[10px] text-[#235347] font-medium">Verified via <span class="font-bold">@igdtuw.ac.in</span> institutional domain policy</p>
+            <p class="text-[10px] text-[#8EB69B] sm:text-[#235347] font-medium">Verified via <span class="font-bold text-[#DAF1DE] sm:text-[#051F20]">@igdtuw.ac.in</span> institutional domain policy</p>
           </div>
         </div>
       </section>

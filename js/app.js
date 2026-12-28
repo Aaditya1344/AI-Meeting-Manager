@@ -11,9 +11,20 @@ let currentSelectedSlot = null;
 document.addEventListener('DOMContentLoaded', async () => {
   setupEventListeners();
   registerServiceWorkerForNotifications();
+  initPullToRefresh();
   await initSession();
   initMeetingAttendanceWatchdog();
 });
+
+function hideAppSplashScreen() {
+  const splash = document.getElementById('app-splash-screen');
+  if (!splash) return;
+  splash.style.opacity = '0';
+  splash.style.pointerEvents = 'none';
+  setTimeout(() => {
+    splash.classList.add('hidden');
+  }, 320);
+}
 
 async function initSession() {
   // 1. Authenticate via persistent Google OAuth session cookie (/api/auth/session)
@@ -32,7 +43,8 @@ async function initSession() {
         localStorage.setItem('meetflow_auth_user', JSON.stringify(currentUser));
         API.setUserId(currentUser.id);
         updateUserUI();
-        navigateTo('dashboard');
+        await navigateTo('dashboard');
+        hideAppSplashScreen();
         if (!currentUser.onboarded || !currentUser.designation || !currentUser.department) {
           openOnboardingModal(currentUser);
         }
@@ -51,7 +63,8 @@ async function initSession() {
         currentUser = JSON.parse(cached);
         API.setUserId(currentUser.id);
         updateUserUI();
-        navigateTo('dashboard');
+        await navigateTo('dashboard');
+        hideAppSplashScreen();
         return;
       }
     } catch (err) {}
@@ -61,6 +74,7 @@ async function initSession() {
   localStorage.removeItem('meetflow_user_id');
   API.setUserId(null);
   navigateTo('login');
+  hideAppSplashScreen();
 }
 
 function updateUserUI() {
@@ -2979,6 +2993,79 @@ async function triggerCalendarSyncNow() {
       `;
     }
   }
+}
+
+// ---------------------------------------------------------
+// Mobile Pull-to-Refresh Curved Wave + Floating Emblem (Video-1 style)
+// ---------------------------------------------------------
+function initPullToRefresh() {
+  const canvas = document.getElementById('main-content-canvas');
+  const ptr = document.getElementById('ptr-indicator');
+  const wavePath = document.getElementById('ptr-wave-path');
+  const logoWrap = document.getElementById('ptr-logo-wrap');
+  if (!canvas || !ptr || !wavePath) return;
+
+  let startY = 0;
+  let pulling = false;
+  let pullDist = 0;
+  let isRefreshing = false;
+
+  canvas.addEventListener('touchstart', (e) => {
+    if (isRefreshing || currentScreen === 'login') return;
+    if (canvas.scrollTop <= 0 && e.touches && e.touches.length === 1) {
+      startY = e.touches[0].clientY;
+      pulling = true;
+      pullDist = 0;
+      ptr.classList.add('ptr-dragging');
+    }
+  }, { passive: true });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (!pulling || isRefreshing || currentScreen === 'login') return;
+    if (canvas.scrollTop > 0) {
+      pulling = false;
+      ptr.style.height = '0px';
+      return;
+    }
+    const curY = e.touches[0].clientY;
+    const delta = curY - startY;
+    if (delta > 0) {
+      pullDist = Math.min(82, delta * 0.48);
+      ptr.style.height = pullDist + 'px';
+      const curvePeak = Math.max(0, 40 - (pullDist / 82) * 38);
+      wavePath.setAttribute('d', `M0,40 Q200,${curvePeak} 400,40 L400,40 L0,40 Z`);
+      if (logoWrap) {
+        const scale = Math.min(1, 0.6 + (pullDist / 82) * 0.45);
+        logoWrap.style.transform = `scale(${scale})`;
+      }
+    }
+  }, { passive: true });
+
+  canvas.addEventListener('touchend', async () => {
+    if (!pulling) return;
+    pulling = false;
+    ptr.classList.remove('ptr-dragging');
+
+    if (pullDist >= 48 && !isRefreshing) {
+      isRefreshing = true;
+      ptr.style.height = '58px';
+      wavePath.setAttribute('d', 'M0,40 Q200,26 400,40 L400,40 L0,40 Z');
+      if (logoWrap) logoWrap.classList.add('splash-logo-animate');
+      try {
+        await loadScreenData(currentScreen);
+      } catch (e) {}
+      setTimeout(() => {
+        if (logoWrap) logoWrap.classList.remove('splash-logo-animate');
+        ptr.style.height = '0px';
+        wavePath.setAttribute('d', 'M0,40 Q200,40 400,40 L400,40 L0,40 Z');
+        isRefreshing = false;
+      }, 450);
+    } else {
+      ptr.style.height = '0px';
+      wavePath.setAttribute('d', 'M0,40 Q200,40 400,40 L400,40 L0,40 Z');
+    }
+    pullDist = 0;
+  });
 }
 
 // ---------------------------------------------------------
