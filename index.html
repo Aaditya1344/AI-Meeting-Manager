@@ -13,54 +13,54 @@
           colors: {
             // Official Palette
             mf: {
-              darkest: '#051F20',
-              deep: '#0B2B26',
-              forest: '#163832',
-              sageDark: '#235347',
-              sage: '#8EB69B',
-              mint: '#DAF1DE',
+              darkest: '#24332C',
+              deep: '#24332C',
+              forest: '#39513E',
+              sageDark: '#39513E',
+              sage: '#A99077',
+              mint: '#F2F0EC',
             },
             forest: {
-              950: '#051F20',
-              900: '#0B2B26',
-              800: '#163832',
-              700: '#235347',
-              400: '#8EB69B',
-              100: '#DAF1DE',
-              50: '#f5faf6',
+              950: '#24332C',
+              900: '#24332C',
+              800: '#39513E',
+              700: '#39513E',
+              400: '#A99077',
+              100: '#F2F0EC',
+              50: '#F2F0EC',
             },
             emerald: {
-              50: '#f5faf6',
-              100: '#DAF1DE',
-              200: '#c2e7c9',
-              300: '#8EB69B',
+              50: '#F2F0EC',
+              100: '#F2F0EC',
+              200: '#E5E0D6',
+              300: '#A99077',
               400: '#52916b',
-              500: '#235347',
-              600: '#163832',
-              700: '#0B2B26',
-              800: '#051F20',
+              500: '#39513E',
+              600: '#39513E',
+              700: '#24332C',
+              800: '#24332C',
               900: '#021011',
             },
             indigo: {
-              50: '#f5faf6',
-              100: '#DAF1DE',
-              200: '#8EB69B',
+              50: '#F2F0EC',
+              100: '#F2F0EC',
+              200: '#A99077',
               300: '#52916b',
-              400: '#235347',
-              500: '#163832',
-              600: '#0B2B26',
-              700: '#051F20',
+              400: '#39513E',
+              500: '#39513E',
+              600: '#24332C',
+              700: '#24332C',
               800: '#021011',
             },
             teal: {
-              50: '#f5faf6',
-              100: '#DAF1DE',
-              200: '#8EB69B',
+              50: '#F2F0EC',
+              100: '#F2F0EC',
+              200: '#A99077',
               300: '#52916b',
-              400: '#235347',
-              500: '#163832',
-              600: '#0B2B26',
-              700: '#051F20',
+              400: '#39513E',
+              500: '#39513E',
+              600: '#24332C',
+              700: '#24332C',
             }
           },
           fontFamily: {
@@ -76,21 +76,21 @@
   <link rel="stylesheet" href="/css/style.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
-<body class="bg-[#f5faf6] text-slate-800 antialiased h-screen overflow-hidden flex flex-col font-sans">
+<body class="bg-[#F2F0EC] text-slate-800 antialiased h-screen overflow-hidden flex flex-col font-sans">
 
   <!-- Animated Startup Splash Screen (Matches Website Light/Green Palette) -->
   <div id="app-splash-screen" class="fixed inset-0 z-[200] bg-white flex flex-col items-center justify-center transition-opacity duration-300">
     <div class="relative flex items-center justify-center">
-      <div class="splash-ring-animate absolute w-28 h-28 rounded-full bg-gradient-to-tr from-[#163832] via-[#8EB69B] to-[#DAF1DE] opacity-55 blur-md"></div>
-      <div class="splash-logo-animate relative w-20 h-20 rounded-3xl bg-white border-2 border-[#8EB69B] p-2.5 flex items-center justify-center shadow-xl">
+      <div class="splash-ring-animate absolute w-28 h-28 rounded-full bg-gradient-to-tr from-[#39513E] via-[#A99077] to-[#F2F0EC] opacity-55 blur-md"></div>
+      <div class="splash-logo-animate relative w-20 h-20 rounded-3xl bg-white border-2 border-[#A99077] p-2.5 flex items-center justify-center shadow-xl">
         <img src="/images/igdtuw-logo.png" alt="MeetFlow" class="w-full h-full object-contain rounded-2xl">
       </div>
     </div>
-    <p class="mt-6 text-xs font-extrabold tracking-[0.22em] uppercase text-[#0B2B26]">MeetFlow</p>
+    <p class="mt-6 text-xs font-extrabold tracking-[0.22em] uppercase text-[#24332C]">MeetFlow</p>
   </div>
 
   <!-- Top App Navigation Bar (Deep Spruce Green with Soft Sage Accent Line) -->
-  <header id="app-header" class="hidden bg-[#0B2B26] border-b-4 border-[#8EB69B] h-16 px-3 sm:px-5 flex items-center justify-between shrink-0 z-30 shadow-md">
+  <header id="app-header" class="hidden bg-[#24332C] border-b-4 border-[#A99077] h-16 px-3 sm:px-5 flex items-center justify-between shrink-0 z-30 shadow-md">
     <div class="flex items-center gap-2.5 sm:gap-3.5 min-w-0">
       <!-- Mobile Sidebar Hamburger Button -->
       <button id="mobile-menu-btn" onclick="toggleMobileSidebar()" class="md:hidden p-2 rounded-xl text-white hover:bg-white/10 transition focus:outline-none shrink-0" title="Open Navigation Menu">
@@ -108,7 +108,7 @@
     <!-- Right Side of Header Bar: Notification Icon + MeetFlow Heading -->
     <div class="flex items-center gap-3 sm:gap-4 shrink-0 ml-3">
       <!-- Notification Bell Icon Button -->
-      <button onclick="navigateTo('notifications')" id="top-notification-btn" title="View Notifications" class="relative p-2 rounded-xl text-white hover:text-[#DAF1DE] hover:bg-white/10 transition focus:outline-none cursor-pointer">
+      <button onclick="navigateTo('notifications')" id="top-notification-btn" title="View Notifications" class="relative p-2 rounded-xl text-white hover:text-[#F2F0EC] hover:bg-white/10 transition focus:outline-none cursor-pointer">
         <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
         </svg>
@@ -119,20 +119,20 @@
       </button>
 
       <!-- MeetFlow treated as a prominent heading itself -->
-      <h2 class="text-base sm:text-lg md:text-xl font-black text-[#DAF1DE] tracking-tight select-none">MeetFlow</h2>
+      <h2 class="text-base sm:text-lg md:text-xl font-black text-[#F2F0EC] tracking-tight select-none">MeetFlow</h2>
     </div>
   </header>
 
   <!-- Mobile Sidebar Backdrop -->
-  <div id="mobile-sidebar-backdrop" onclick="closeMobileSidebar()" class="fixed inset-0 bg-[#051F20]/70 backdrop-blur-xs z-40 hidden md:hidden transition-opacity"></div>
+  <div id="mobile-sidebar-backdrop" onclick="closeMobileSidebar()" class="fixed inset-0 bg-[#24332C]/70 backdrop-blur-xs z-40 hidden md:hidden transition-opacity"></div>
 
   <!-- Main Container -->
   <div class="flex flex-1 overflow-hidden relative">
     <!-- Left Sidebar (Drawer on mobile, fixed on desktop) -->
-    <aside id="app-sidebar" class="hidden flex-col justify-between fixed md:static inset-y-0 left-0 z-50 w-72 md:w-64 max-w-[85vw] bg-[#f4f9f5] border-r border-[#8EB69B]/40 shrink-0 select-none shadow-2xl md:shadow-none transition-transform duration-200 -translate-x-full md:translate-x-0">
+    <aside id="app-sidebar" class="hidden flex-col justify-between fixed md:static inset-y-0 left-0 z-50 w-72 md:w-64 max-w-[85vw] bg-[#F2F0EC] border-r border-[#A99077]/40 shrink-0 select-none shadow-2xl md:shadow-none transition-transform duration-200 -translate-x-full md:translate-x-0">
       
       <!-- Mobile Close Header -->
-      <div class="p-3 bg-[#0B2B26] text-white border-b border-[#235347] flex items-center justify-between md:hidden">
+      <div class="p-3 bg-[#24332C] text-white border-b border-[#39513E] flex items-center justify-between md:hidden">
         <div class="flex items-center gap-2">
           <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" class="w-7 h-7 object-contain rounded-full border border-white bg-white">
           <span class="font-bold text-xs text-white">IGDTUW Portal</span>
@@ -143,7 +143,7 @@
       </div>
 
       <div class="p-3 overflow-y-auto space-y-1.5">
-        <div class="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0B2B26]">Core Workspace</div>
+        <div class="px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider text-[#24332C]">Core Workspace</div>
         
         <button onclick="navigateTo('dashboard')" id="nav-dashboard" class="nav-item nav-active w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs transition">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
@@ -175,16 +175,16 @@
 
         <!-- Admin Control Panel -->
         <div id="admin-nav-group" class="pt-2">
-          <div class="px-3 pt-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#0B2B26] flex items-center justify-between">
+          <div class="px-3 pt-2 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#24332C] flex items-center justify-between">
             <span>Admin Control Panel</span>
-            <span class="text-[9px] bg-[#0B2B26] text-white px-1.5 py-0.5 rounded font-bold uppercase">Admin</span>
+            <span class="text-[9px] bg-[#24332C] text-white px-1.5 py-0.5 rounded font-bold uppercase">Admin</span>
           </div>
           <button onclick="navigateTo('admin')" id="nav-admin" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition">
-            <svg class="w-4 h-4 text-[#163832]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            <svg class="w-4 h-4 text-[#39513E]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
             <span>University Admin Center</span>
           </button>
           <button onclick="navigateTo('timetable')" id="nav-timetable" class="nav-item w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-xs font-bold transition">
-            <svg class="w-4 h-4 text-[#163832]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+            <svg class="w-4 h-4 text-[#39513E]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
             <span>Upload Dept Timetable</span>
           </button>
         </div>
@@ -196,12 +196,12 @@
       </div>
 
       <!-- User Profile Drawer -->
-      <div class="p-3 border-t border-[#8EB69B]/40 bg-[#DAF1DE]">
+      <div class="p-3 border-t border-[#A99077]/40 bg-[#F2F0EC]">
         <div class="flex items-center gap-3">
-          <div id="user-avatar" class="w-9 h-9 rounded-full bg-[#163832] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs border border-white">--</div>
+          <div id="user-avatar" class="w-9 h-9 rounded-full bg-[#39513E] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs border border-white">--</div>
           <div class="flex-1 min-w-0">
-            <p class="text-xs font-bold text-[#051F20] truncate" id="user-display-name">—</p>
-            <p class="text-[11px] text-[#163832] font-semibold truncate" id="user-display-role">—</p>
+            <p class="text-xs font-bold text-[#24332C] truncate" id="user-display-name">—</p>
+            <p class="text-[11px] text-[#39513E] font-semibold truncate" id="user-display-role">—</p>
             <p class="text-[10px] text-slate-600 font-mono-code truncate" id="user-display-email"></p>
           </div>
           <button onclick="logoutUser()" title="Log Out" class="text-slate-500 hover:text-[#eb1d24] p-1.5 rounded transition shrink-0 cursor-pointer">
@@ -212,27 +212,27 @@
     </aside>
 
     <!-- Main Content Canvas (Themed Sage Background) -->
-    <main class="flex-1 bg-[#f5faf6] overflow-y-auto relative" id="main-content-canvas">
+    <main class="flex-1 bg-[#F2F0EC] overflow-y-auto relative" id="main-content-canvas">
 
       <!-- Pull-to-Refresh Curved Wave + Floating Emblem (Mobile) -->
-      <div id="ptr-indicator" class="w-full bg-[#0B2B26] relative flex items-end justify-center select-none pointer-events-none">
+      <div id="ptr-indicator" class="w-full bg-[#24332C] relative flex items-end justify-center select-none pointer-events-none">
         <div id="ptr-logo-wrap" class="relative z-10 mb-2 flex items-center justify-center transition-transform duration-150">
-          <div class="w-9 h-9 rounded-full bg-[#0B2B26] border border-[#8EB69B]/70 p-1 shadow-[0_0_16px_rgba(142,182,155,0.65)] flex items-center justify-center">
+          <div class="w-9 h-9 rounded-full bg-[#24332C] border border-[#A99077]/70 p-1 shadow-[0_0_16px_rgba(142,182,155,0.65)] flex items-center justify-center">
             <img src="/images/igdtuw-logo.png" alt="Refreshing" class="w-full h-full object-contain rounded-full">
           </div>
         </div>
         <svg id="ptr-wave-svg" viewBox="0 0 400 40" preserveAspectRatio="none" class="absolute bottom-0 left-0 w-full h-8">
-          <path id="ptr-wave-path" d="M0,40 Q200,0 400,40 L400,40 L0,40 Z" fill="#f5faf6"></path>
+          <path id="ptr-wave-path" d="M0,40 Q200,0 400,40 L400,40 L0,40 Z" fill="#F2F0EC"></path>
         </svg>
       </div>
 
       <!-- SCREEN 1: LOGIN (HIDDEN BY DEFAULT UNTIL SESSION CHECK COMPLETES) -->
-      <section id="screen-login" class="hidden relative min-h-full flex items-center justify-center p-4 sm:p-8 overflow-hidden bg-[#051F20]">
+      <section id="screen-login" class="hidden relative min-h-full flex items-center justify-center p-4 sm:p-8 overflow-hidden bg-[#24332C]">
         <!-- Ambient Animated Gradient Orbs (Always-on Fallback Movement Layer) -->
         <div class="absolute inset-0 overflow-hidden pointer-events-none">
-          <div class="login-orb-1 absolute -top-32 -left-32 w-[32rem] h-[32rem] rounded-full bg-[#235347]/60 blur-3xl"></div>
-          <div class="login-orb-2 absolute -bottom-32 -right-32 w-[34rem] h-[34rem] rounded-full bg-[#8EB69B]/25 blur-3xl"></div>
-          <div class="absolute inset-0 bg-gradient-to-br from-[#051F20]/80 via-[#0B2B26]/65 to-[#163832]/80"></div>
+          <div class="login-orb-1 absolute -top-32 -left-32 w-[32rem] h-[32rem] rounded-full bg-[#39513E]/60 blur-3xl"></div>
+          <div class="login-orb-2 absolute -bottom-32 -right-32 w-[34rem] h-[34rem] rounded-full bg-[#A99077]/25 blur-3xl"></div>
+          <div class="absolute inset-0 bg-gradient-to-br from-[#24332C]/80 via-[#24332C]/65 to-[#39513E]/80"></div>
         </div>
 
         <!-- Background Abstract Movement Video -->
@@ -242,24 +242,24 @@
         </video>
 
         <!-- Subtle Dark Vignette Overlay for Crisp Contrast -->
-        <div class="absolute inset-0 bg-gradient-to-t from-[#051F20]/85 via-[#051F20]/40 to-[#0B2B26]/75 backdrop-blur-[2px] pointer-events-none"></div>
+        <div class="absolute inset-0 bg-gradient-to-t from-[#24332C]/85 via-[#24332C]/40 to-[#24332C]/75 backdrop-blur-[2px] pointer-events-none"></div>
 
         <!-- Glassmorphic Login Card -->
-        <div class="relative z-10 max-w-md w-full bg-white/95 backdrop-blur-xl rounded-3xl border border-[#8EB69B]/50 shadow-[0_24px_60px_rgba(5,31,32,0.55)] p-7 sm:p-9 space-y-6">
+        <div class="relative z-10 max-w-md w-full bg-white/95 backdrop-blur-xl rounded-3xl border border-[#A99077]/50 shadow-[0_24px_60px_rgba(5,31,32,0.55)] p-7 sm:p-9 space-y-6">
           <div class="text-center space-y-2.5">
-            <div class="mx-auto w-20 h-20 bg-white rounded-2xl flex items-center justify-center shadow-lg p-1.5 border-2 border-[#163832]">
+            <div class="mx-auto w-20 h-20 bg-white rounded-2xl flex items-center justify-center shadow-lg p-1.5 border-2 border-[#39513E]">
               <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" class="w-full h-full object-contain rounded-xl">
             </div>
-            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#DAF1DE] text-[#051F20] text-[10px] font-extrabold uppercase tracking-wider border border-[#8EB69B]/60">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#163832] animate-pulse"></span>
+            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#F2F0EC] text-[#24332C] text-[10px] font-extrabold uppercase tracking-wider border border-[#A99077]/60">
+              <span class="w-1.5 h-1.5 rounded-full bg-[#39513E] animate-pulse"></span>
               <span>MeetFlow &bull; Institutional Portal</span>
             </div>
-            <h1 class="text-lg sm:text-xl font-black text-[#051F20] tracking-tight leading-snug">Indira Gandhi Delhi Technical University for Women</h1>
+            <h1 class="text-lg sm:text-xl font-black text-[#24332C] tracking-tight leading-snug">Indira Gandhi Delhi Technical University for Women</h1>
           </div>
 
           <!-- Primary Google Identity Services Sign-In -->
-          <div class="bg-[#DAF1DE]/45 border border-[#8EB69B]/60 rounded-2xl p-4 space-y-3 text-center">
-            <p class="text-[11px] font-bold text-[#0B2B26] uppercase tracking-wider">Google Workspace Single Sign-On</p>
+          <div class="bg-[#F2F0EC]/45 border border-[#A99077]/60 rounded-2xl p-4 space-y-3 text-center">
+            <p class="text-[11px] font-bold text-[#24332C] uppercase tracking-wider">Google Workspace Single Sign-On</p>
             <div id="gbtn" class="flex justify-center min-h-[44px]"></div>
             <script src="https://accounts.google.com/gsi/client" onload="initGoogle()" async></script>
             <script>
@@ -292,7 +292,7 @@
               google.accounts.id.renderButton(document.getElementById("gbtn"), { theme: "outline", size: "large" });
             }
             </script>
-            <p class="text-[10px] text-[#235347] font-medium">Verified via <span class="font-bold">@igdtuw.ac.in</span> institutional domain policy</p>
+            <p class="text-[10px] text-[#39513E] font-medium">Verified via <span class="font-bold">@igdtuw.ac.in</span> institutional domain policy</p>
           </div>
         </div>
       </section>
@@ -308,29 +308,29 @@
               <p class="text-xs text-amber-800 font-medium mt-0.5">Your institutional profile (Designation, Department, Employee ID, Cabin) is currently empty. Please update your data as soon as possible.</p>
             </div>
           </div>
-          <button onclick="openOnboardingModal(currentUser)" class="px-4 py-2 bg-[#0B2B26] hover:bg-[#051F20] text-[#DAF1DE] text-xs font-bold rounded-xl transition shrink-0 cursor-pointer">
+          <button onclick="openOnboardingModal(currentUser)" class="px-4 py-2 bg-[#24332C] hover:bg-[#24332C] text-[#F2F0EC] text-xs font-bold rounded-xl transition shrink-0 cursor-pointer">
             Update My Data Now &rarr;
           </button>
         </div>
 
         <!-- Top Banner / Deep Pine & Spruce Green Header -->
-        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-[#051F20] via-[#0B2B26] to-[#163832] text-white p-6 rounded-2xl shadow-md border border-[#235347]">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-gradient-to-r from-[#24332C] via-[#24332C] to-[#39513E] text-white p-6 rounded-2xl shadow-md border border-[#39513E]">
           <div>
             <div class="flex items-center gap-2.5">
               <h1 class="text-xl md:text-2xl font-black text-white tracking-tight" id="dash-greeting-title">Good morning</h1>
-              <span id="dash-greeting-role-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#DAF1DE]/20 text-[#DAF1DE] border border-[#8EB69B]/40 backdrop-blur-xs">Faculty</span>
+              <span id="dash-greeting-role-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#F2F0EC]/20 text-[#F2F0EC] border border-[#A99077]/40 backdrop-blur-xs">Faculty</span>
             </div>
-            <p class="text-xs text-[#DAF1DE] font-medium mt-1.5 flex flex-wrap items-center gap-2" id="dash-greeting-subtitle">
+            <p class="text-xs text-[#F2F0EC] font-medium mt-1.5 flex flex-wrap items-center gap-2" id="dash-greeting-subtitle">
               <span id="dash-greeting-date"></span>
               <span>•</span>
               <span id="dash-greeting-timetable-status" class="text-white font-bold">Timetable: Not Uploaded</span>
               <span>•</span>
-              <span id="dash-greeting-slots" class="text-[#DAF1DE] font-semibold">No timetable uploaded yet</span>
+              <span id="dash-greeting-slots" class="text-[#F2F0EC] font-semibold">No timetable uploaded yet</span>
             </p>
           </div>
           <div class="flex items-center gap-2.5">
-            <button onclick="navigateTo('create-meeting')" class="flex items-center gap-1.5 bg-[#DAF1DE] hover:bg-white text-[#051F20] px-4 py-2 rounded-xl text-xs font-extrabold shadow-md transition cursor-pointer">
-              <svg class="w-4 h-4 text-[#0B2B26]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
+            <button onclick="navigateTo('create-meeting')" class="flex items-center gap-1.5 bg-[#F2F0EC] hover:bg-white text-[#24332C] px-4 py-2 rounded-xl text-xs font-extrabold shadow-md transition cursor-pointer">
+              <svg class="w-4 h-4 text-[#24332C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
               <span>Schedule New Meeting</span>
             </button>
           </div>
@@ -339,63 +339,63 @@
         <!-- 4 Distinctive Themed Key Metric Cards -->
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
           <!-- Card 1: Meetings Today (Forest Green Theme) -->
-          <div class="bg-gradient-to-br from-[#DAF1DE] to-[#c2e7c9] p-4 rounded-2xl border-2 border-[#163832]/30 shadow-xs flex items-center justify-between">
+          <div class="bg-gradient-to-br from-[#F2F0EC] to-[#E5E0D6] p-4 rounded-2xl border-2 border-[#39513E]/30 shadow-xs flex items-center justify-between">
             <div>
-              <p class="text-xs font-bold text-[#0B2B26] uppercase tracking-wider">Meetings Today</p>
-              <p class="text-2xl font-black text-[#051F20] mt-1" id="dash-today-count">0</p>
-              <p class="text-[11px] text-[#163832] font-semibold mt-0.5" id="dash-today-next">No meetings today</p>
+              <p class="text-xs font-bold text-[#24332C] uppercase tracking-wider">Meetings Today</p>
+              <p class="text-2xl font-black text-[#24332C] mt-1" id="dash-today-count">0</p>
+              <p class="text-[11px] text-[#39513E] font-semibold mt-0.5" id="dash-today-next">No meetings today</p>
             </div>
-            <div class="w-11 h-11 rounded-2xl bg-[#0B2B26] text-white flex items-center justify-center font-bold shadow-xs">
+            <div class="w-11 h-11 rounded-2xl bg-[#24332C] text-white flex items-center justify-center font-bold shadow-xs">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             </div>
           </div>
 
           <!-- Card 2: Upcoming Meetings (Deep Pine Theme) -->
-          <div class="bg-gradient-to-br from-[#f0f7f3] to-[#d8ede0] p-4 rounded-2xl border-2 border-[#235347]/30 shadow-xs flex items-center justify-between">
+          <div class="bg-gradient-to-br from-[#F2F0EC] to-[#E8E4DC] p-4 rounded-2xl border-2 border-[#39513E]/30 shadow-xs flex items-center justify-between">
             <div>
-              <p class="text-xs font-bold text-[#163832] uppercase tracking-wider">Upcoming Meetings</p>
-              <p class="text-2xl font-black text-[#0B2B26] mt-1" id="dash-upcoming-count">0</p>
-              <p class="text-[11px] text-[#235347] font-semibold mt-0.5" id="dash-upcoming-sub">Scheduled meetings</p>
+              <p class="text-xs font-bold text-[#39513E] uppercase tracking-wider">Upcoming Meetings</p>
+              <p class="text-2xl font-black text-[#24332C] mt-1" id="dash-upcoming-count">0</p>
+              <p class="text-[11px] text-[#39513E] font-semibold mt-0.5" id="dash-upcoming-sub">Scheduled meetings</p>
             </div>
-            <div class="w-11 h-11 rounded-2xl bg-[#163832] text-white flex items-center justify-center font-bold shadow-xs">
+            <div class="w-11 h-11 rounded-2xl bg-[#39513E] text-white flex items-center justify-center font-bold shadow-xs">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
             </div>
           </div>
 
           <!-- Card 3: Pending MoM (Amber / Sage Theme) -->
-          <div class="bg-gradient-to-br from-[#fffbeb] to-[#fef3c7] p-4 rounded-2xl border-2 border-[#b45309]/30 shadow-xs flex items-center justify-between">
+          <div class="bg-gradient-to-br from-[#fffbeb] to-[#EFE5D0] p-4 rounded-2xl border-2 border-[#936D2E]/30 shadow-xs flex items-center justify-between">
             <div>
-              <p class="text-xs font-bold text-[#92400e] uppercase tracking-wider">Pending MoM</p>
-              <p class="text-2xl font-black text-[#b45309] mt-1" id="dash-mom-count">0</p>
-              <p class="text-[11px] text-[#92400e] font-semibold mt-0.5" id="dash-mom-sub">No pending drafts</p>
+              <p class="text-xs font-bold text-[#7A5821] uppercase tracking-wider">Pending MoM</p>
+              <p class="text-2xl font-black text-[#936D2E] mt-1" id="dash-mom-count">0</p>
+              <p class="text-[11px] text-[#7A5821] font-semibold mt-0.5" id="dash-mom-sub">No pending drafts</p>
             </div>
-            <div class="w-11 h-11 rounded-2xl bg-[#b45309] text-white flex items-center justify-center font-bold shadow-xs">
+            <div class="w-11 h-11 rounded-2xl bg-[#936D2E] text-white flex items-center justify-center font-bold shadow-xs">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
             </div>
           </div>
 
           <!-- Card 4: Registered Members (Visible to Admin Only) -->
-          <div id="dash-available-faculty-card" class="hidden bg-gradient-to-br from-[#DAF1DE] to-[#bfe8c7] p-4 rounded-2xl border-2 border-[#235347]/30 shadow-xs flex items-center justify-between">
+          <div id="dash-available-faculty-card" class="hidden bg-gradient-to-br from-[#F2F0EC] to-[#E5DFD5] p-4 rounded-2xl border-2 border-[#39513E]/30 shadow-xs flex items-center justify-between">
             <div>
-              <p class="text-xs font-bold text-[#051F20] uppercase tracking-wider">Registered Members</p>
-              <p class="text-2xl font-black text-[#0B2B26] mt-1" id="dash-available-faculty-count">0</p>
-              <p class="text-[11px] text-[#235347] font-semibold mt-0.5" id="dash-available-faculty-sub">Authenticated users</p>
+              <p class="text-xs font-bold text-[#24332C] uppercase tracking-wider">Registered Members</p>
+              <p class="text-2xl font-black text-[#24332C] mt-1" id="dash-available-faculty-count">0</p>
+              <p class="text-[11px] text-[#39513E] font-semibold mt-0.5" id="dash-available-faculty-sub">Authenticated users</p>
             </div>
-            <div class="w-11 h-11 rounded-2xl bg-[#235347] text-white flex items-center justify-center font-bold shadow-xs">
+            <div class="w-11 h-11 rounded-2xl bg-[#39513E] text-white flex items-center justify-center font-bold shadow-xs">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
             </div>
           </div>
         </div>
 
         <!-- Today's Blended Schedule Panel (Spruce & Sage Header) -->
-        <div class="bg-white rounded-2xl border-2 border-[#8EB69B]/40 shadow-xs overflow-hidden">
-          <div class="bg-gradient-to-r from-[#0B2B26] to-[#163832] text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-[#8EB69B]">
+        <div class="bg-white rounded-2xl border-2 border-[#A99077]/40 shadow-xs overflow-hidden">
+          <div class="bg-gradient-to-r from-[#24332C] to-[#39513E] text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-[#A99077]">
             <div>
               <h3 class="text-sm font-bold text-white flex items-center gap-2">
                 <span>📅</span>
                 <span>Today's Blended Schedule (Timetable + Meetings)</span>
               </h3>
-              <p class="text-xs text-[#DAF1DE] mt-0.5">Live combined view of lecture hours, lab periods, and scheduled committee meetings</p>
+              <p class="text-xs text-[#F2F0EC] mt-0.5">Live combined view of lecture hours, lab periods, and scheduled committee meetings</p>
             </div>
             <button onclick="navigateTo('calendar')" class="text-xs font-bold text-white bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition self-start sm:self-auto cursor-pointer">Open Master Calendar &rarr;</button>
           </div>
@@ -407,14 +407,14 @@
         </div>
 
         <!-- Upcoming Staff Meetings Panel (Deep Spruce & Pine Green Header) -->
-        <div class="bg-white rounded-2xl border-2 border-[#8EB69B]/40 shadow-xs overflow-hidden">
-          <div class="bg-gradient-to-r from-[#0B2B26] to-[#163832] text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-[#8EB69B]">
+        <div class="bg-white rounded-2xl border-2 border-[#A99077]/40 shadow-xs overflow-hidden">
+          <div class="bg-gradient-to-r from-[#24332C] to-[#39513E] text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b-2 border-[#A99077]">
             <div>
               <h3 class="text-sm font-bold text-white flex items-center gap-2">
                 <span>👥</span>
                 <span>Upcoming Staff Meetings</span>
               </h3>
-              <p class="text-xs text-[#DAF1DE] mt-0.5">Scheduled departmental and institutional committee meetings</p>
+              <p class="text-xs text-[#F2F0EC] mt-0.5">Scheduled departmental and institutional committee meetings</p>
             </div>
             <button onclick="navigateTo('my-meetings')" class="text-xs font-bold text-white bg-white/20 hover:bg-white/30 px-3 py-1.5 rounded-lg transition self-start sm:self-auto cursor-pointer">View All Meetings &rarr;</button>
           </div>
@@ -438,27 +438,27 @@
           ondragover="handleTimetableDragOver(event)"
           ondragleave="handleTimetableDragLeave(event)"
           ondrop="handleTimetableDrop(event)"
-          class="border-2 border-dashed border-[#8EB69B] bg-[#DAF1DE]/30 rounded-2xl p-7 text-center cursor-pointer hover:bg-[#DAF1DE]/50 transition select-none">
-          <div class="mx-auto w-12 h-12 rounded-2xl bg-[#163832] text-[#DAF1DE] flex items-center justify-center text-xl font-bold mb-2">📄</div>
-          <h3 class="text-sm font-bold text-[#051F20]">Drag &amp; Drop Your Timetable Here (or Click to Browse)</h3>
-          <p class="text-xs text-[#235347] mt-1">Supports CSV, PDF, or Picture • CSV columns: <code>Day, Time (e.g. 10:00 - 11:00), Course, Room, Type</code></p>
+          class="border-2 border-dashed border-[#A99077] bg-[#F2F0EC]/30 rounded-2xl p-7 text-center cursor-pointer hover:bg-[#F2F0EC]/50 transition select-none">
+          <div class="mx-auto w-12 h-12 rounded-2xl bg-[#39513E] text-[#F2F0EC] flex items-center justify-center text-xl font-bold mb-2">📄</div>
+          <h3 class="text-sm font-bold text-[#24332C]">Drag &amp; Drop Your Timetable Here (or Click to Browse)</h3>
+          <p class="text-xs text-[#39513E] mt-1">Supports CSV, PDF, or Picture • CSV columns: <code>Day, Time (e.g. 10:00 - 11:00), Course, Room, Type</code></p>
         </div>
 
         <div id="tt-upload-status" class="hidden"></div>
 
         <!-- Admin Department PDF Review & Confirmation Panel -->
-        <div id="tt-admin-review-panel" class="hidden bg-white rounded-2xl border-2 border-[#163832] shadow-md overflow-hidden text-xs">
-          <div class="bg-[#0B2B26] text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div id="tt-admin-review-panel" class="hidden bg-white rounded-2xl border-2 border-[#39513E] shadow-md overflow-hidden text-xs">
+          <div class="bg-[#24332C] text-white px-5 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h3 class="text-sm font-bold text-white">Review Extracted Faculty Timetables</h3>
-              <p class="text-[11px] text-[#DAF1DE] mt-0.5">Confirm ambiguous or unregistered faculty before replacing the previous semester's timetables.</p>
+              <p class="text-[11px] text-[#F2F0EC] mt-0.5">Confirm ambiguous or unregistered faculty before replacing the previous semester's timetables.</p>
             </div>
             <div class="flex items-center gap-2">
               <button type="button" onclick="cancelAdminTimetableReview()" class="px-3 py-1.5 bg-white/10 hover:bg-white/20 text-white font-bold rounded-xl transition cursor-pointer">Cancel</button>
-              <button type="button" onclick="confirmAndApplyAdminTimetables()" class="px-4 py-1.5 bg-[#DAF1DE] hover:bg-white text-[#051F20] font-extrabold rounded-xl transition shadow-xs cursor-pointer">Confirm &amp; Replace Semester</button>
+              <button type="button" onclick="confirmAndApplyAdminTimetables()" class="px-4 py-1.5 bg-[#F2F0EC] hover:bg-white text-[#24332C] font-extrabold rounded-xl transition shadow-xs cursor-pointer">Confirm &amp; Replace Semester</button>
             </div>
           </div>
-          <div id="tt-admin-review-summary" class="px-5 py-2.5 bg-[#f5faf6] border-b border-slate-200 font-semibold text-[#0B2B26]"></div>
+          <div id="tt-admin-review-summary" class="px-5 py-2.5 bg-[#F2F0EC] border-b border-slate-200 font-semibold text-[#24332C]"></div>
           <div id="tt-admin-review-list" class="divide-y divide-slate-100 max-h-[460px] overflow-y-auto"></div>
         </div>
 
@@ -467,7 +467,7 @@
 
         <!-- Add Individual Timetable Slot Form -->
         <div class="bg-white rounded-2xl border border-slate-200 p-5 shadow-xs space-y-3 text-xs">
-          <h3 class="text-sm font-bold text-[#051F20]">Add Timetable Slot</h3>
+          <h3 class="text-sm font-bold text-[#24332C]">Add Timetable Slot</h3>
           <form onsubmit="addTimetableEntry(event)" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 items-end">
             <div>
               <label class="block font-bold text-slate-700 mb-1">Day *</label>
@@ -502,7 +502,7 @@
                 <option value="Lab">Lab</option>
                 <option value="Tutorial">Tutorial</option>
               </select>
-              <button type="submit" class="flex-1 px-3 py-2 bg-[#0B2B26] hover:bg-[#051F20] text-[#DAF1DE] font-bold rounded-xl transition cursor-pointer">+ Add</button>
+              <button type="submit" class="flex-1 px-3 py-2 bg-[#24332C] hover:bg-[#24332C] text-[#F2F0EC] font-bold rounded-xl transition cursor-pointer">+ Add</button>
             </div>
           </form>
         </div>
@@ -511,13 +511,13 @@
           <div>
             <span class="text-slate-400 font-semibold">Status:</span> <strong id="tt-total-entries" class="text-slate-900">0 Entries</strong> • Synced with Master Calendar &amp; availability engine.
           </div>
-          <button onclick="navigateTo('calendar')" class="text-[#163832] font-bold hover:underline cursor-pointer">View in Master Calendar &rarr;</button>
+          <button onclick="navigateTo('calendar')" class="text-[#39513E] font-bold hover:underline cursor-pointer">View in Master Calendar &rarr;</button>
         </div>
 
         <!-- Uploaded / Saved Timetable Entries List with Remove Button -->
         <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-          <div class="px-5 py-3 bg-[#f5faf6] border-b border-slate-200 flex items-center justify-between">
-            <h3 class="text-xs font-bold text-[#051F20] uppercase tracking-wider">Your Saved Timetable Slots</h3>
+          <div class="px-5 py-3 bg-[#F2F0EC] border-b border-slate-200 flex items-center justify-between">
+            <h3 class="text-xs font-bold text-[#24332C] uppercase tracking-wider">Your Saved Timetable Slots</h3>
             <span class="text-[11px] text-slate-500">Right-click (or hold on mobile) to Update or Remove</span>
           </div>
           <div id="tt-entries-list" class="divide-y divide-slate-100 text-xs">
@@ -581,10 +581,10 @@
             <div class="col-span-2 pt-3 border-t border-slate-100 space-y-3">
               <div class="flex items-center justify-between">
                 <div class="flex items-center gap-2">
-                  <label class="block font-bold text-[#051F20] text-xs">Meeting Agenda Items & Sub-Agendas *</label>
-                  <span class="text-[10px] bg-[#DAF1DE] text-[#0B2B26] font-bold px-2 py-0.5 rounded-full border border-[#8EB69B]">Structured Topics</span>
+                  <label class="block font-bold text-[#24332C] text-xs">Meeting Agenda Items & Sub-Agendas *</label>
+                  <span class="text-[10px] bg-[#F2F0EC] text-[#24332C] font-bold px-2 py-0.5 rounded-full border border-[#A99077]">Structured Topics</span>
                 </div>
-                <button type="button" onclick="addAgendaItem()" class="text-xs font-bold text-white bg-[#163832] hover:bg-[#0B2B26] px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs">
+                <button type="button" onclick="addAgendaItem()" class="text-xs font-bold text-white bg-[#39513E] hover:bg-[#24332C] px-3.5 py-1.5 rounded-xl transition flex items-center gap-1.5 cursor-pointer shadow-xs">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                   <span>+ Add Agenda Item</span>
                 </button>
@@ -597,7 +597,7 @@
             </div>
           </div>
           <div class="flex justify-end pt-3 border-t border-slate-100">
-            <button onclick="goToWizardStep(2)" class="bg-[#163832] hover:bg-[#0B2B26] text-white px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-xs">Next: Select Staff &rarr;</button>
+            <button onclick="goToWizardStep(2)" class="bg-[#39513E] hover:bg-[#24332C] text-white px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-xs">Next: Select Staff &rarr;</button>
           </div>
         </div>
 
@@ -608,28 +608,28 @@
               <h3 class="text-sm font-bold text-slate-900">Step 2 — Select Meeting Participants</h3>
               <p class="text-xs text-slate-500">Select internal university faculty & manually add professors from other universities.</p>
             </div>
-            <span class="text-xs font-bold text-[#0B2B26] bg-[#DAF1DE] border border-[#8EB69B] px-3 py-1 rounded-lg" id="selected-participants-count-badge">4 Selected</span>
+            <span class="text-xs font-bold text-[#24332C] bg-[#F2F0EC] border border-[#A99077] px-3 py-1 rounded-lg" id="selected-participants-count-badge">4 Selected</span>
           </div>
 
           <!-- Institutional Groups Container -->
           <div class="space-y-2">
-            <h4 class="text-xs font-extrabold uppercase text-[#0B2B26] tracking-wider">IGDTUW Internal Members</h4>
+            <h4 class="text-xs font-extrabold uppercase text-[#24332C] tracking-wider">IGDTUW Internal Members</h4>
             <div id="wizard-participants-groups-container" class="space-y-4 max-h-[360px] overflow-y-auto pr-1">
               <!-- Dynamically populated via app.js -->
             </div>
           </div>
 
           <!-- External / Guest Participants (Manual Entry) -->
-          <div class="bg-[#f8faf8] border-2 border-dashed border-[#8EB69B] rounded-2xl p-4 sm:p-5 space-y-4">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#8EB69B]/30">
+          <div class="bg-[#f8faf8] border-2 border-dashed border-[#A99077] rounded-2xl p-4 sm:p-5 space-y-4">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-2 border-b border-[#A99077]/30">
               <div>
                 <div class="flex items-center gap-2">
-                  <h4 class="font-bold text-[#051F20] text-xs">🌐 External Teachers & Professors (From Other Universities / Industry)</h4>
-                  <span class="text-[10px] bg-[#DAF1DE] text-[#0B2B26] font-bold px-2 py-0.5 rounded-full border border-[#8EB69B]">Manual Entry</span>
+                  <h4 class="font-bold text-[#24332C] text-xs">🌐 External Teachers & Professors (From Other Universities / Industry)</h4>
+                  <span class="text-[10px] bg-[#F2F0EC] text-[#24332C] font-bold px-2 py-0.5 rounded-full border border-[#A99077]">Manual Entry</span>
                 </div>
                 <p class="text-[11px] text-slate-500 mt-0.5">Manually add external professors from other universities, UGC/AICTE nominees, or external experts matching the official IGDTUW format.</p>
               </div>
-              <button type="button" onclick="addExternalParticipant()" class="text-xs font-bold text-white bg-[#163832] hover:bg-[#0B2B26] px-3.5 py-1.5 rounded-xl shadow-xs transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer shrink-0">
+              <button type="button" onclick="addExternalParticipant()" class="text-xs font-bold text-white bg-[#39513E] hover:bg-[#24332C] px-3.5 py-1.5 rounded-xl shadow-xs transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer shrink-0">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
                 <span>+ Add External Professor</span>
               </button>
@@ -642,7 +642,7 @@
 
           <div class="flex justify-between pt-3 border-t border-slate-100">
             <button onclick="goToWizardStep(1)" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition">&larr; Back</button>
-            <button onclick="goToWizardStep(3)" class="bg-[#163832] hover:bg-[#0B2B26] text-white px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-xs">Next: Check Availability &rarr;</button>
+            <button onclick="goToWizardStep(3)" class="bg-[#39513E] hover:bg-[#24332C] text-white px-5 py-2.5 rounded-xl text-xs font-bold transition shadow-xs">Next: Check Availability &rarr;</button>
           </div>
         </div>
 
@@ -740,32 +740,32 @@
               &larr; Back to MoMs
             </button>
             <div class="border-l border-slate-200 pl-3">
-              <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-[#DAF1DE] text-[#051F20] border border-[#8EB69B]">Official Minutes Draft</span>
-              <h2 class="text-xs sm:text-sm font-bold text-[#051F20] truncate" id="mom-editor-top-title">Minutes of Meeting</h2>
+              <span class="text-[10px] uppercase font-bold tracking-wider px-2 py-0.5 rounded bg-[#F2F0EC] text-[#24332C] border border-[#A99077]">Official Minutes Draft</span>
+              <h2 class="text-xs sm:text-sm font-bold text-[#24332C] truncate" id="mom-editor-top-title">Minutes of Meeting</h2>
             </div>
           </div>
 
           <!-- Inline Meeting Number Modifier & Action Buttons -->
           <div class="flex flex-wrap items-center gap-2">
-            <div class="flex items-center gap-1.5 bg-[#DAF1DE] px-3 py-1.5 rounded-xl border border-[#8EB69B]">
-              <label for="mom-global-meeting-num" class="text-[11px] font-extrabold text-[#051F20]">Meeting No.:</label>
-              <input type="text" id="mom-global-meeting-num" value="" placeholder="e.g. 1st" oninput="syncMeetingNumber(this.value)" class="w-16 px-1.5 py-0.5 text-center font-bold text-xs bg-white text-[#0B2B26] border border-[#8EB69B] rounded-lg shadow-inner focus:outline-none focus:ring-2 focus:ring-[#163832]">
+            <div class="flex items-center gap-1.5 bg-[#F2F0EC] px-3 py-1.5 rounded-xl border border-[#A99077]">
+              <label for="mom-global-meeting-num" class="text-[11px] font-extrabold text-[#24332C]">Meeting No.:</label>
+              <input type="text" id="mom-global-meeting-num" value="" placeholder="e.g. 1st" oninput="syncMeetingNumber(this.value)" class="w-16 px-1.5 py-0.5 text-center font-bold text-xs bg-white text-[#24332C] border border-[#A99077] rounded-lg shadow-inner focus:outline-none focus:ring-2 focus:ring-[#39513E]">
             </div>
 
             <!-- Download as Word Document (.doc) button (Primary user requirement) -->
-            <button onclick="downloadMoMAsWord()" class="px-3.5 py-1.5 text-xs font-bold text-white bg-[#0B2B26] hover:bg-[#051F20] rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer" title="Download editable Microsoft Word document (.docx)">
-              <svg class="w-4 h-4 text-[#8EB69B]" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm1.5 14.5l-1.3 1.5-1.7-3.5-1.7 3.5-1.3-1.5 2.2-4.5h1.5l2.3 4.5zM13 9V3.5L18.5 9H13z"/></svg>
+            <button onclick="downloadMoMAsWord()" class="px-3.5 py-1.5 text-xs font-bold text-white bg-[#24332C] hover:bg-[#24332C] rounded-xl transition shadow-xs flex items-center gap-1.5 cursor-pointer" title="Download editable Microsoft Word document (.docx)">
+              <svg class="w-4 h-4 text-[#A99077]" fill="currentColor" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8l-6-6zm1.5 14.5l-1.3 1.5-1.7-3.5-1.7 3.5-1.3-1.5 2.2-4.5h1.5l2.3 4.5zM13 9V3.5L18.5 9H13z"/></svg>
               <span>Download Word (.doc)</span>
             </button>
 
             <!-- Print MoM Button -->
-            <button onclick="window.print()" class="px-3 py-1.5 text-xs font-bold text-[#163832] bg-[#DAF1DE] hover:bg-[#8EB69B]/30 border border-[#8EB69B] rounded-xl transition flex items-center gap-1 cursor-pointer no-print">
+            <button onclick="window.print()" class="px-3 py-1.5 text-xs font-bold text-[#39513E] bg-[#F2F0EC] hover:bg-[#A99077]/30 border border-[#A99077] rounded-xl transition flex items-center gap-1 cursor-pointer no-print">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"/></svg>
               <span>Print</span>
             </button>
 
             <!-- Approve & Sign Button -->
-            <button onclick="saveAndApproveCurrentMoM()" class="px-4 py-1.5 text-xs font-bold text-white bg-[#163832] hover:bg-[#0B2B26] rounded-xl transition shadow-xs cursor-pointer">
+            <button onclick="saveAndApproveCurrentMoM()" class="px-4 py-1.5 text-xs font-bold text-white bg-[#39513E] hover:bg-[#24332C] rounded-xl transition shadow-xs cursor-pointer">
               Approve & Sign
             </button>
           </div>
@@ -789,7 +789,7 @@
             <!-- Reference & Date Line -->
             <div class="flex items-center justify-between border-t border-b border-slate-200 py-2.5 font-bold text-xs text-slate-800">
               <div>
-                Plg./66/IGDTUW/<span class="mom-mtg-num-display inline-block font-extrabold text-[#0B2B26] underline decoration-dotted">27th</span> AC/2026/1535
+                Plg./66/IGDTUW/<span class="mom-mtg-num-display inline-block font-extrabold text-[#24332C] underline decoration-dotted">27th</span> AC/2026/1535
               </div>
               <div>
                 Dated: <span id="mom-notice-date" class="font-semibold text-slate-900">23rd November 2026</span>
@@ -798,12 +798,12 @@
 
             <!-- Subject Line with inline editable meeting number -->
             <div class="text-xs sm:text-sm font-bold text-slate-900">
-              Subject: - Minutes of the <span class="mom-mtg-num-display inline-block font-extrabold text-[#0B2B26] underline decoration-dotted">27th</span> Meeting of the <span id="mom-notice-subject-title">Academic Council</span>
+              Subject: - Minutes of the <span class="mom-mtg-num-display inline-block font-extrabold text-[#24332C] underline decoration-dotted">27th</span> Meeting of the <span id="mom-notice-subject-title">Academic Council</span>
             </div>
 
             <!-- Covering Forwarding Note -->
             <p class="text-xs sm:text-[13px] text-justify text-slate-800 leading-relaxed font-normal" id="mom-notice-forwarding-paragraph">
-              Please find enclosed herewith a copy of the Minutes of the <span class="mom-mtg-num-display font-bold text-[#0B2B26]">27th</span> Meeting of the <span id="mom-notice-body-name" class="font-bold">Academic Council</span> of Indira Gandhi Delhi Technical University for Women held on <span id="mom-notice-date-time-venue" class="font-bold">31st October 2026 (Friday) at 12:30 P.M. in Conference Room (Blended Mode), First Floor, Administrative Block of the University</span>.
+              Please find enclosed herewith a copy of the Minutes of the <span class="mom-mtg-num-display font-bold text-[#24332C]">27th</span> Meeting of the <span id="mom-notice-body-name" class="font-bold">Academic Council</span> of Indira Gandhi Delhi Technical University for Women held on <span id="mom-notice-date-time-venue" class="font-bold">31st October 2026 (Friday) at 12:30 P.M. in Conference Room (Blended Mode), First Floor, Administrative Block of the University</span>.
             </p>
 
             <!-- Organizer Signature Block -->
@@ -818,7 +818,7 @@
             <!-- Repeat Reference for Distribution List -->
             <div class="flex items-center justify-between border-t border-slate-200 pt-3 font-bold text-xs text-slate-800">
               <div>
-                Plg./66/IGDTUW/<span class="mom-mtg-num-display font-extrabold text-[#0B2B26] underline decoration-dotted">27th</span> AC/2026/1535
+                Plg./66/IGDTUW/<span class="mom-mtg-num-display font-extrabold text-[#24332C] underline decoration-dotted">27th</span> AC/2026/1535
               </div>
               <div>
                 Dated: <span id="mom-notice-date-2" class="font-semibold text-slate-900">23rd November 2026</span>
@@ -846,7 +846,7 @@
           <!-- Page Separator for Web Preview -->
           <div class="relative py-4 no-print select-none">
             <div class="absolute inset-0 flex items-center"><div class="w-full border-t-2 border-dashed border-slate-300"></div></div>
-            <div class="relative flex justify-center"><span class="bg-[#DAF1DE] text-[#051F20] font-bold px-3 py-1 rounded-full text-[11px] border border-[#8EB69B]">Official Minutes of Deliberations & Agenda Resolutions</span></div>
+            <div class="relative flex justify-center"><span class="bg-[#F2F0EC] text-[#24332C] font-bold px-3 py-1 rounded-full text-[11px] border border-[#A99077]">Official Minutes of Deliberations & Agenda Resolutions</span></div>
           </div>
 
           <!-- ============================================== -->
@@ -863,12 +863,12 @@
 
             <!-- Main Minutes Title Heading -->
             <div class="text-center font-bold text-xs sm:text-sm text-slate-900 leading-snug border-t border-b border-slate-200 py-3" id="mom-minutes-main-heading">
-              Minutes of the <span class="mom-mtg-num-display inline-block font-extrabold text-[#0B2B26] underline decoration-dotted">27th</span> Meeting of the <span id="mom-minutes-heading-title">Academic Council</span>, Indira Gandhi Delhi Technical University for Women (IGDTUW) Held on: <span id="mom-minutes-held-line">31st October 2026 (Friday), 12:30 P.M. (Blended Mode), Venue: Conference Room, Administrative Block, IGDTUW, Kashmere Gate, Delhi</span>
+              Minutes of the <span class="mom-mtg-num-display inline-block font-extrabold text-[#24332C] underline decoration-dotted">27th</span> Meeting of the <span id="mom-minutes-heading-title">Academic Council</span>, Indira Gandhi Delhi Technical University for Women (IGDTUW) Held on: <span id="mom-minutes-held-line">31st October 2026 (Friday), 12:30 P.M. (Blended Mode), Venue: Conference Room, Administrative Block, IGDTUW, Kashmere Gate, Delhi</span>
             </div>
 
             <!-- Chairpersonship Declaration -->
             <p class="text-xs sm:text-[13px] text-black leading-relaxed font-normal">
-              The <span class="mom-mtg-num-display font-bold text-[#0B2B26]">27th</span> Meeting of the <span id="mom-minutes-body-name-inline" class="font-bold">Academic Council</span> was held under the Chairpersonship of <span id="mom-minutes-chairperson-name" class="font-bold">Meeting Chairperson</span>.
+              The <span class="mom-mtg-num-display font-bold text-[#24332C]">27th</span> Meeting of the <span id="mom-minutes-body-name-inline" class="font-bold">Academic Council</span> was held under the Chairpersonship of <span id="mom-minutes-chairperson-name" class="font-bold">Meeting Chairperson</span>.
             </p>
 
             <!-- Attendees Section -->
@@ -973,7 +973,7 @@
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Full Name *</label>
-                <input type="text" id="settings-name" required class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#163832]">
+                <input type="text" id="settings-name" required class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#39513E]">
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Institutional Email (Google Verified)</label>
@@ -982,7 +982,7 @@
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Official Designation *</label>
                 <input type="hidden" id="settings-designation-text">
-                <select id="settings-designation" required class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#163832]">
+                <select id="settings-designation" required class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#39513E]">
                   <option value="">-- Select Designation --</option>
                   <option value="Hon’ble Vice Chancellor">Hon’ble Vice Chancellor</option>
                   <option value="Dean of Academic Affairs">Dean of Academic Affairs</option>
@@ -999,7 +999,7 @@
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Academic Department *</label>
                 <input type="hidden" id="settings-department-text">
-                <select id="settings-department" required class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#163832]">
+                <select id="settings-department" required class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#39513E]">
                   <option value="">-- Select Department --</option>
                   <option value="Computer Science & Engineering">Computer Science & Engineering (CSE)</option>
                   <option value="Information Technology">Information Technology (IT)</option>
@@ -1011,25 +1011,25 @@
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Employee ID</label>
-                <input type="text" id="settings-empid" placeholder="e.g. IGDTUW-CSE-104" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#163832]">
+                <input type="text" id="settings-empid" placeholder="e.g. IGDTUW-CSE-104" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#39513E]">
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Cabin / Room Number</label>
-                <input type="text" id="settings-cabin" placeholder="e.g. Room 302, CSE Block" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#163832]">
+                <input type="text" id="settings-cabin" placeholder="e.g. Room 302, CSE Block" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 font-medium focus:outline-none focus:ring-2 focus:ring-[#39513E]">
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Phone / Intercom Extension</label>
-                <input type="text" id="settings-phone" placeholder="e.g. +91-98XXXXXXXX" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#163832]">
+                <input type="text" id="settings-phone" placeholder="e.g. +91-98XXXXXXXX" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#39513E]">
               </div>
               <div>
                 <label class="block font-bold text-slate-700 mb-1">Research Specialization / Bio</label>
-                <input type="text" id="settings-bio" placeholder="e.g. AI, Distributed Systems" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#163832]">
+                <input type="text" id="settings-bio" placeholder="e.g. AI, Distributed Systems" class="w-full p-2.5 rounded-xl border border-slate-300 bg-white text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#39513E]">
               </div>
             </div>
 
             <div class="pt-3 border-t border-slate-100 flex items-center justify-between gap-3">
               <span class="text-slate-500 text-[11px]">Changes save directly to your institutional profile.</span>
-              <button type="submit" class="px-5 py-2.5 bg-[#0B2B26] hover:bg-[#051F20] text-[#DAF1DE] font-bold rounded-xl text-xs transition shadow-xs cursor-pointer">
+              <button type="submit" class="px-5 py-2.5 bg-[#24332C] hover:bg-[#24332C] text-[#F2F0EC] font-bold rounded-xl text-xs transition shadow-xs cursor-pointer">
                 Save My Profile
               </button>
             </div>
@@ -1074,15 +1074,15 @@
       <!-- SCREEN 3: MASTER CALENDAR (PERSONAL TIMETABLE ONLY) -->
       <section id="screen-calendar" class="hidden p-4 sm:p-6 space-y-5">
         <!-- Clean Timetable Header -->
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-[#0B2B26] to-[#163832] text-white p-5 rounded-2xl shadow-sm border border-[#235347]">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-gradient-to-r from-[#24332C] to-[#39513E] text-white p-5 rounded-2xl shadow-sm border border-[#39513E]">
           <div>
             <h2 class="text-lg font-black text-white tracking-tight">Master Calendar</h2>
-            <p class="text-xs text-[#DAF1DE] mt-0.5">Your weekly teaching timetable &amp; assigned lab schedule</p>
+            <p class="text-xs text-[#F2F0EC] mt-0.5">Your weekly teaching timetable &amp; assigned lab schedule</p>
           </div>
 
           <div class="flex items-center gap-2">
-            <button id="cal-view-timetable-btn" onclick="navigateTo('timetable')" class="hidden items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#051F20] bg-[#DAF1DE] hover:bg-white rounded-xl transition shadow-xs cursor-pointer">
-              <svg class="w-4 h-4 text-[#0B2B26]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
+            <button id="cal-view-timetable-btn" onclick="navigateTo('timetable')" class="hidden items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#24332C] bg-[#F2F0EC] hover:bg-white rounded-xl transition shadow-xs cursor-pointer">
+              <svg class="w-4 h-4 text-[#24332C]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"></path></svg>
               <span>Upload Dept Timetable</span>
             </button>
           </div>
@@ -1091,12 +1091,12 @@
         <!-- Clean Legend Bar (Timetable-only) -->
         <div class="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3 rounded-2xl border border-slate-200 text-xs shadow-2xs">
           <div class="flex flex-wrap items-center gap-5">
-            <span class="font-bold text-[#051F20] uppercase tracking-wider text-[11px]">Timetable Legend:</span>
-            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-[#163832]"></span><span class="text-slate-800 font-semibold">Theory Lecture</span></div>
+            <span class="font-bold text-[#24332C] uppercase tracking-wider text-[11px]">Timetable Legend:</span>
+            <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-[#39513E]"></span><span class="text-slate-800 font-semibold">Theory Lecture</span></div>
             <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-teal-600"></span><span class="text-slate-800 font-semibold">Lab / Practical</span></div>
             <div class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm bg-slate-100 border border-slate-300"></span><span class="text-slate-500 font-medium">Free Slot</span></div>
           </div>
-          <div class="text-[#163832] font-mono-code text-[11px] font-bold" id="calendar-week-range">Weekly Academic Timetable</div>
+          <div class="text-[#39513E] font-mono-code text-[11px] font-bold" id="calendar-week-range">Weekly Academic Timetable</div>
         </div>
 
         <!-- Weekly Timetable Grid -->
@@ -1121,12 +1121,12 @@
           <div>
             <div class="flex items-center gap-2">
               <h2 class="text-xl font-bold text-slate-900 tracking-tight">Institutional Notifications</h2>
-              <span id="notifications-unread-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#DAF1DE] text-[#0B2B26] border border-[#8EB69B]">0 Unread</span>
+              <span id="notifications-unread-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#F2F0EC] text-[#24332C] border border-[#A99077]">0 Unread</span>
             </div>
             <p class="text-xs text-slate-500 mt-1">Real-time alerts for meeting invites, reminders, Google Calendar syncs, and MoM reviews</p>
           </div>
           <div class="flex items-center gap-2">
-            <button onclick="requestSystemNotificationPermission(true)" class="px-3 py-1.5 text-xs font-semibold text-[#0B2B26] bg-[#DAF1DE] hover:bg-[#8EB69B]/40 border border-[#8EB69B] rounded-lg transition cursor-pointer">
+            <button onclick="requestSystemNotificationPermission(true)" class="px-3 py-1.5 text-xs font-semibold text-[#24332C] bg-[#F2F0EC] hover:bg-[#A99077]/40 border border-[#A99077] rounded-lg transition cursor-pointer">
               🔔 Enable Desktop/Mobile Alerts
             </button>
             <button onclick="markAllNotificationsRead(true)" class="px-3 py-1.5 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition cursor-pointer">
@@ -1148,7 +1148,7 @@
         <div class="bg-white rounded-2xl border border-slate-200 p-6 text-xs">
           <h2 class="text-lg font-bold text-slate-900 mb-2">Meeting Record</h2>
           <p class="text-slate-600">Select a meeting from My Meetings to view details or draft Minutes of Meeting.</p>
-          <button onclick="navigateTo('my-meetings')" class="mt-3 bg-[#163832] text-white px-4 py-2 rounded-xl font-bold cursor-pointer">View My Meetings</button>
+          <button onclick="navigateTo('my-meetings')" class="mt-3 bg-[#39513E] text-white px-4 py-2 rounded-xl font-bold cursor-pointer">View My Meetings</button>
         </div>
       </section>
 
@@ -1251,12 +1251,12 @@
           <div>
             <label class="block font-bold text-slate-700 mb-1">System Role (Admin Control)</label>
             <div class="flex items-center gap-2">
-              <select id="admin-member-role" class="flex-1 p-2.5 rounded-xl border border-[#8EB69B] font-bold bg-[#DAF1DE]/40 text-[#051F20] focus:outline-none focus:ring-2 focus:ring-[#163832]">
+              <select id="admin-member-role" class="flex-1 p-2.5 rounded-xl border border-[#A99077] font-bold bg-[#F2F0EC]/40 text-[#24332C] focus:outline-none focus:ring-2 focus:ring-[#39513E]">
                 <option value="faculty">Faculty</option>
                 <option value="organizer">Organizer / Head of Department</option>
                 <option value="admin">Admin</option>
               </select>
-              <button type="button" onclick="saveAdminMemberRole()" class="px-3 py-2.5 bg-[#0B2B26] hover:bg-[#051F20] text-[#DAF1DE] font-bold rounded-xl text-xs transition cursor-pointer shrink-0">Save Role</button>
+              <button type="button" onclick="saveAdminMemberRole()" class="px-3 py-2.5 bg-[#24332C] hover:bg-[#24332C] text-[#F2F0EC] font-bold rounded-xl text-xs transition cursor-pointer shrink-0">Save Role</button>
             </div>
             <input type="hidden" id="admin-member-role-text">
           </div>
@@ -1327,14 +1327,14 @@
 
   <!-- MODAL: LIVE MEETING ATTENDANCE PROMPT (AUTOMATED AT MEETING START TIME OR VIA START BUTTON) -->
   <div id="meeting-attendance-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 modal-backdrop overflow-y-auto">
-    <div class="bg-white rounded-3xl border-2 border-[#163832] shadow-2xl max-w-2xl w-full p-5 sm:p-7 space-y-4 my-8">
+    <div class="bg-white rounded-3xl border-2 border-[#39513E] shadow-2xl max-w-2xl w-full p-5 sm:p-7 space-y-4 my-8">
       
       <!-- Header -->
       <div class="flex items-start justify-between border-b border-slate-200 pb-3">
         <div class="space-y-1">
           <div class="flex items-center gap-2">
-            <span class="w-8 h-8 rounded-xl bg-[#0B2B26] text-white flex items-center justify-center font-bold text-sm">📋</span>
-            <h3 class="text-base sm:text-lg font-black text-[#051F20]" id="attendance-modal-meeting-title">Record Meeting Attendance</h3>
+            <span class="w-8 h-8 rounded-xl bg-[#24332C] text-white flex items-center justify-center font-bold text-sm">📋</span>
+            <h3 class="text-base sm:text-lg font-black text-[#24332C]" id="attendance-modal-meeting-title">Record Meeting Attendance</h3>
           </div>
           <p class="text-xs text-slate-600" id="attendance-modal-meta">Scheduled: 10:00 AM • Senate Committee Room</p>
         </div>
@@ -1344,8 +1344,8 @@
       </div>
 
       <!-- Alert note -->
-      <div class="p-3 bg-[#DAF1DE] border border-[#8EB69B] rounded-xl text-xs text-[#051F20] flex items-center gap-2.5">
-        <svg class="w-4 h-4 text-[#163832] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+      <div class="p-3 bg-[#F2F0EC] border border-[#A99077] rounded-xl text-xs text-[#24332C] flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-[#39513E] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
         <span><strong>Live Meeting Session:</strong> Meeting start time is active. Please mark attendance for internal faculty and external guest professors before proceeding to generate the Minutes of Meeting (MoM).</span>
       </div>
 
@@ -1365,7 +1365,7 @@
         <button type="button" onclick="closeAttendanceModal()" class="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-xl transition w-full sm:w-auto">
           Cancel / Fill Later
         </button>
-        <button type="button" onclick="confirmAttendanceAndOpenMoM()" class="px-5 py-2.5 text-xs font-bold text-white bg-[#0B2B26] hover:bg-[#051F20] rounded-xl shadow-md transition flex items-center justify-center gap-2 w-full sm:w-auto cursor-pointer">
+        <button type="button" onclick="confirmAttendanceAndOpenMoM()" class="px-5 py-2.5 text-xs font-bold text-white bg-[#24332C] hover:bg-[#24332C] rounded-xl shadow-md transition flex items-center justify-center gap-2 w-full sm:w-auto cursor-pointer">
           <span>Confirm Attendance & Generate MoM Draft &rarr;</span>
         </button>
       </div>
@@ -1384,7 +1384,7 @@
 
   <!-- Timetable Right-Click / Long-Press Context Menu -->
   <div id="tt-context-menu" class="hidden fixed z-50 bg-white border border-slate-200 rounded-xl shadow-xl py-1.5 w-48 text-xs">
-    <button type="button" onclick="handleTimetableContextUpdate()" class="w-full text-left px-3.5 py-2 hover:bg-[#DAF1DE]/60 text-[#051F20] font-semibold flex items-center gap-2 cursor-pointer">
+    <button type="button" onclick="handleTimetableContextUpdate()" class="w-full text-left px-3.5 py-2 hover:bg-[#F2F0EC]/60 text-[#24332C] font-semibold flex items-center gap-2 cursor-pointer">
       <span>🔄</span>
       <span>Update Timetable File</span>
     </button>

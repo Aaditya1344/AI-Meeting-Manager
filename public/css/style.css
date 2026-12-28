@@ -176,3 +176,83 @@ input, select, textarea, button {
 #ptr-indicator.ptr-dragging {
   transition: none;
 }
+
+/* =========================================================
+   SPATIAL UI & GLASSMORPHISM THEME (Earthy Forest & Alabaster)
+   Palette: #24332C | #39513E | #F2F0EC | #936D2E | #A99077
+   ========================================================= */
+:root {
+  --sp-forest-deep: #24332C;
+  --sp-forest-moss: #39513E;
+  --sp-alabaster: #F2F0EC;
+  --sp-ochre: #936D2E;
+  --sp-taupe: #A99077;
+}
+
+/* Spatial ambient canvas background */
+#main-content-canvas {
+  background-color: #F2F0EC !important;
+  background-image:
+    radial-gradient(at 12% 18%, rgba(57, 81, 62, 0.14) 0px, transparent 50%),
+    radial-gradient(at 88% 12%, rgba(169, 144, 119, 0.20) 0px, transparent 48%),
+    radial-gradient(at 75% 85%, rgba(147, 109, 46, 0.12) 0px, transparent 52%),
+    radial-gradient(at 20% 88%, rgba(36, 51, 44, 0.08) 0px, transparent 50%);
+  background-attachment: local;
+}
+
+/* Frosted Glass Spatial Cards (exclude official MoM printable paper) */
+#main-content-canvas section:not(#screen-login) .bg-white:not(#official-mom-paper) {
+  background: rgba(255, 255, 255, 0.72) !important;
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border-color: rgba(169, 144, 119, 0.35) !important;
+  box-shadow:
+    0 10px 30px -10px rgba(36, 51, 44, 0.12),
+    inset 0 1px 0 0 rgba(255, 255, 255, 0.85);
+}
+
+/* Spatial Sidebar & Header Glass */
+#app-header {
+  background: linear-gradient(135deg, rgba(36, 51, 44, 0.96), rgba(57, 81, 62, 0.94)) !important;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom-color: #A99077 !important;
+  box-shadow: 0 8px 28px -8px rgba(36, 51, 44, 0.35);
+}
+
+#app-sidebar {
+  background: rgba(242, 240, 236, 0.84) !important;
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-right-color: rgba(169, 144, 119, 0.38) !important;
+}
+
+.nav-item.nav-active {
+  background: linear-gradient(135deg, #24332C, #39513E) !important;
+  color: #F2F0EC !important;
+  box-shadow: 0 6px 16px -4px rgba(36, 51, 44, 0.38);
+}
+
+.nav-item:not(.nav-active):hover {
+  background: rgba(169, 144, 119, 0.18) !important;
+  color: #24332C !important;
+}
+
+/* Glassmorphic Modals */
+.modal-backdrop > div {
+  background: rgba(255, 255, 255, 0.88) !important;
+  backdrop-filter: blur(22px) saturate(140%);
+  -webkit-backdrop-filter: blur(22px) saturate(140%);
+  border-color: rgba(169, 144, 119, 0.45) !important;
+  box-shadow: 0 24px 60px -12px rgba(36, 51, 44, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+
+/* Spatial Hover Lift on Interactive Metric & Meeting Cards */
+#screen-dashboard .grid > div,
+#dash-upcoming-meetings-list > div {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.22s ease;
+}
+#screen-dashboard .grid > div:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 14px 28px -10px rgba(36, 51, 44, 0.18);
+}

@@ -446,10 +446,10 @@ async function renderDashboard() {
                <span class="font-black text-[#eb1d24] block mt-1 truncate">${s.title}</span>
                <span class="text-[9px] text-[#eb1d24] font-bold block truncate">${s.sub}</span>
              </div>`
-          : `<div class="p-3 rounded-xl border-2 border-[#163832]/30 bg-[#DAF1DE]/50 shadow-2xs">
-               <span class="block text-[10px] font-mono-code text-[#0B2B26] font-bold">${s.time}</span>
-               <span class="font-black text-[#051F20] block mt-1 truncate">${s.title}</span>
-               <span class="text-[9px] text-[#163832] font-semibold block truncate">${s.sub}</span>
+          : `<div class="p-3 rounded-xl border-2 border-[#39513E]/30 bg-[#F2F0EC]/50 shadow-2xs">
+               <span class="block text-[10px] font-mono-code text-[#24332C] font-bold">${s.time}</span>
+               <span class="font-black text-[#24332C] block mt-1 truncate">${s.title}</span>
+               <span class="text-[9px] text-[#39513E] font-semibold block truncate">${s.sub}</span>
              </div>`
         ).join('');
       }
@@ -476,32 +476,32 @@ async function renderDashboard() {
           const participantCount = m.participants ? m.participants.length : 0;
 
           return `
-            <div class="p-4 rounded-2xl border-2 border-[#8EB69B]/40 bg-white hover:border-[#163832] hover:bg-[#DAF1DE]/20 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
+            <div class="p-4 rounded-2xl border-2 border-[#A99077]/40 bg-white hover:border-[#39513E] hover:bg-[#F2F0EC]/20 transition flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-2xs">
               <div class="flex items-start gap-3.5">
-                <div class="w-12 h-12 rounded-xl bg-[#0B2B26] text-white flex flex-col items-center justify-center font-bold text-xs shrink-0 shadow-xs">
-                  <span class="text-[9px] uppercase font-mono-code text-[#8EB69B]">TODAY</span>
+                <div class="w-12 h-12 rounded-xl bg-[#24332C] text-white flex flex-col items-center justify-center font-bold text-xs shrink-0 shadow-xs">
+                  <span class="text-[9px] uppercase font-mono-code text-[#A99077]">TODAY</span>
                   <span class="font-extrabold">${m.start_time || '10:00'}</span>
                 </div>
                 <div class="min-w-0">
                   <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
-                    <h4 class="text-xs font-bold text-[#051F20]">${m.title}</h4>
-                    <span class="text-[10px] font-bold bg-[#DAF1DE] text-[#0B2B26] border border-[#8EB69B] px-2 py-0.5 rounded-full">Confirmed ✓</span>
-                    <span class="text-[10px] font-bold bg-[#f5faf6] text-[#163832] border border-[#8EB69B]/40 px-2 py-0.5 rounded-full">Blended Mode</span>
+                    <h4 class="text-xs font-bold text-[#24332C]">${m.title}</h4>
+                    <span class="text-[10px] font-bold bg-[#F2F0EC] text-[#24332C] border border-[#A99077] px-2 py-0.5 rounded-full">Confirmed ✓</span>
+                    <span class="text-[10px] font-bold bg-[#F2F0EC] text-[#39513E] border border-[#A99077]/40 px-2 py-0.5 rounded-full">Blended Mode</span>
                   </div>
                   <p class="text-[11px] text-slate-600 mt-1 truncate font-medium">Participants: ${participantNames} (${participantCount} members)</p>
                   <p class="text-[11px] text-slate-500 flex items-center gap-1">📍 ${m.location || 'Senate Room / Conference Hall'}</p>
                 </div>
               </div>
               <div class="flex flex-wrap items-center gap-2 shrink-0 self-end sm:self-center">
-                <button onclick="openMeetingAttendanceModal('${m.id}')" class="px-3 py-1.5 text-xs font-bold text-white bg-[#0B2B26] hover:bg-[#051F20] rounded-xl transition cursor-pointer shadow-xs flex items-center gap-1">
+                <button onclick="openMeetingAttendanceModal('${m.id}')" class="px-3 py-1.5 text-xs font-bold text-white bg-[#24332C] hover:bg-[#24332C] rounded-xl transition cursor-pointer shadow-xs flex items-center gap-1">
                   <span>📋</span>
                   <span>Take Attendance</span>
                 </button>
-                <button onclick="openMoMEditorForMeeting('${m.id}')" class="px-3 py-1.5 text-xs font-bold text-[#051F20] bg-[#DAF1DE] hover:bg-[#8EB69B]/30 border border-[#8EB69B] rounded-xl transition cursor-pointer">
+                <button onclick="openMoMEditorForMeeting('${m.id}')" class="px-3 py-1.5 text-xs font-bold text-[#24332C] bg-[#F2F0EC] hover:bg-[#A99077]/30 border border-[#A99077] rounded-xl transition cursor-pointer">
                   Draft MoM
                 </button>
                 ${(m.googleMeetLink && m.googleMeetLink.trim()) ? `
-                  <a href="${m.googleMeetLink.trim()}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 text-xs font-bold text-white bg-[#163832] hover:bg-[#0B2B26] rounded-xl transition cursor-pointer shadow-xs">
+                  <a href="${m.googleMeetLink.trim()}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 text-xs font-bold text-white bg-[#39513E] hover:bg-[#24332C] rounded-xl transition cursor-pointer shadow-xs">
                     Join Meet
                   </a>
                 ` : ''}
@@ -546,21 +546,21 @@ function handleTimetableDragOver(e) {
   e.preventDefault();
   e.stopPropagation();
   const dz = document.getElementById('tt-drop-zone');
-  if (dz) dz.classList.add('bg-[#DAF1DE]/70', 'border-[#163832]');
+  if (dz) dz.classList.add('bg-[#F2F0EC]/70', 'border-[#39513E]');
 }
 
 function handleTimetableDragLeave(e) {
   e.preventDefault();
   e.stopPropagation();
   const dz = document.getElementById('tt-drop-zone');
-  if (dz) dz.classList.remove('bg-[#DAF1DE]/70', 'border-[#163832]');
+  if (dz) dz.classList.remove('bg-[#F2F0EC]/70', 'border-[#39513E]');
 }
 
 function handleTimetableDrop(e) {
   e.preventDefault();
   e.stopPropagation();
   const dz = document.getElementById('tt-drop-zone');
-  if (dz) dz.classList.remove('bg-[#DAF1DE]/70', 'border-[#163832]');
+  if (dz) dz.classList.remove('bg-[#F2F0EC]/70', 'border-[#39513E]');
   const files = e.dataTransfer && e.dataTransfer.files;
   if (files && files.length > 0) {
     processTimetableFile(files[0]);
@@ -660,12 +660,12 @@ async function renderTimetableScreen() {
                ontouchstart="startTimetableLongPress(event, 'file', null)"
                ontouchend="cancelTimetableLongPress()"
                ontouchmove="cancelTimetableLongPress()"
-               class="bg-white rounded-2xl border-2 border-[#8EB69B] p-4 shadow-xs flex items-center justify-between gap-3 cursor-context-menu select-none hover:bg-[#DAF1DE]/25 transition">
+               class="bg-white rounded-2xl border-2 border-[#A99077] p-4 shadow-xs flex items-center justify-between gap-3 cursor-context-menu select-none hover:bg-[#F2F0EC]/25 transition">
             <div class="flex items-center gap-3 min-w-0">
-              <div class="w-10 h-10 rounded-xl bg-[#163832] text-[#DAF1DE] flex items-center justify-center text-lg shrink-0">📅</div>
+              <div class="w-10 h-10 rounded-xl bg-[#39513E] text-[#F2F0EC] flex items-center justify-center text-lg shrink-0">📅</div>
               <div class="min-w-0">
-                <p class="text-xs font-extrabold text-[#051F20] truncate">${displayName}</p>
-                <p class="text-[11px] text-[#235347] font-medium truncate">${displaySub}</p>
+                <p class="text-xs font-extrabold text-[#24332C] truncate">${displayName}</p>
+                <p class="text-[11px] text-[#39513E] font-medium truncate">${displaySub}</p>
               </div>
             </div>
             <span class="text-[10px] font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full shrink-0">Right-click / Hold for options</span>
@@ -689,8 +689,8 @@ async function renderTimetableScreen() {
                ontouchmove="cancelTimetableLongPress()"
                class="px-5 py-3 flex items-center justify-between gap-3 hover:bg-slate-50/80 transition cursor-context-menu select-none">
             <div class="flex flex-wrap items-center gap-2 sm:gap-3 min-w-0">
-              <span class="px-2 py-0.5 rounded-md bg-[#DAF1DE] text-[#051F20] font-bold text-[11px] border border-[#8EB69B] shrink-0">${t.day || 'Day'}</span>
-              <span class="font-mono-code font-bold text-[#163832] shrink-0">${t.time || ''}</span>
+              <span class="px-2 py-0.5 rounded-md bg-[#F2F0EC] text-[#24332C] font-bold text-[11px] border border-[#A99077] shrink-0">${t.day || 'Day'}</span>
+              <span class="font-mono-code font-bold text-[#39513E] shrink-0">${t.time || ''}</span>
               <span class="font-bold text-slate-900 truncate">${t.course || 'Class'}</span>
               ${t.room ? `<span class="text-[11px] text-slate-500">• ${t.room}</span>` : ''}
               <span class="text-[10px] px-2 py-0.5 rounded bg-slate-100 text-slate-600 font-semibold">${t.type || 'Lecture'}</span>
@@ -753,7 +753,7 @@ async function processTimetableFile(file) {
   if (!file) return;
   const statusEl = document.getElementById('tt-upload-status');
   if (statusEl) {
-    statusEl.innerHTML = `<span class="text-[#163832] font-bold flex items-center gap-1.5"><span class="animate-spin">⏳</span> Processing ${file.name}...</span>`;
+    statusEl.innerHTML = `<span class="text-[#39513E] font-bold flex items-center gap-1.5"><span class="animate-spin">⏳</span> Processing ${file.name}...</span>`;
     statusEl.classList.remove('hidden');
   }
 
@@ -814,7 +814,7 @@ async function processTimetableFile(file) {
         throw new Error('PDF parser module not loaded. Please refresh and try again.');
       }
       if (statusEl) {
-        statusEl.innerHTML = `<span class="text-[#163832] font-bold flex items-center gap-1.5"><span class="animate-spin">⏳</span> Parsing IGDTUW PDF timetable (${file.name}) and matching faculty...</span>`;
+        statusEl.innerHTML = `<span class="text-[#39513E] font-bold flex items-center gap-1.5"><span class="animate-spin">⏳</span> Parsing IGDTUW PDF timetable (${file.name}) and matching faculty...</span>`;
         statusEl.classList.remove('hidden');
       }
 
@@ -839,7 +839,7 @@ async function processTimetableFile(file) {
 
       if (statusEl) {
         statusEl.innerHTML = `
-          <div class="p-3 bg-[#DAF1DE] border border-[#8EB69B] rounded-xl text-[#051F20] text-xs">
+          <div class="p-3 bg-[#F2F0EC] border border-[#A99077] rounded-xl text-[#24332C] text-xs">
             <p class="font-bold">✓ Extracted ${extracted.length} faculty schedule(s) from ${file.name}. Review &amp; confirm below before replacing the previous semester's timetables.</p>
           </div>
         `;
@@ -889,7 +889,7 @@ function renderAdminTimetableReviewPanel() {
   if (listEl) {
     listEl.innerHTML = items.map((item, idx) => {
       const badge = item.status === 'matched'
-        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#DAF1DE] text-[#051F20] border border-[#8EB69B]">Matched ✓</span>`
+        ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#F2F0EC] text-[#24332C] border border-[#A99077]">Matched ✓</span>`
         : (item.status === 'ambiguous'
           ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 border border-amber-300">Ambiguous — Confirm</span>`
           : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-sky-100 text-sky-900 border border-sky-300">Not Logged In Yet</span>`);
@@ -905,7 +905,7 @@ function renderAdminTimetableReviewPanel() {
             <div class="flex flex-wrap items-center gap-2">
               <span class="font-extrabold text-slate-900 text-xs">${item.facultyName}</span>
               ${badge}
-              <span class="text-[11px] font-bold text-[#163832]">${item.slots.length} slot(s)</span>
+              <span class="text-[11px] font-bold text-[#39513E]">${item.slots.length} slot(s)</span>
             </div>
             <p class="text-[11px] text-slate-500 truncate">${samplePreview}</p>
           </div>
@@ -1003,7 +1003,7 @@ function goToWizardStep(step) {
     if (stepEl) stepEl.classList.add('hidden');
     if (pillEl) {
       if (i <= step) {
-        pillEl.className = 'border-t-4 border-[#163832] pt-1 text-[11px] font-bold text-[#163832]';
+        pillEl.className = 'border-t-4 border-[#39513E] pt-1 text-[11px] font-bold text-[#39513E]';
       } else {
         pillEl.className = 'border-t-4 border-slate-200 pt-1 text-[11px] font-bold text-slate-400';
       }
@@ -1048,12 +1048,12 @@ function renderAgendaItems() {
     return `
       <div class="p-3.5 bg-white border border-slate-200 rounded-2xl shadow-2xs space-y-3">
         <div class="flex items-center gap-2">
-          <span class="w-7 h-7 rounded-lg bg-[#0B2B26] text-[#DAF1DE] font-bold flex items-center justify-center text-xs shrink-0 font-mono-code">${idx + 1}</span>
+          <span class="w-7 h-7 rounded-lg bg-[#24332C] text-[#F2F0EC] font-bold flex items-center justify-center text-xs shrink-0 font-mono-code">${idx + 1}</span>
           <div class="flex-1 min-w-0">
-            <input type="text" value="${titleVal.replace(/"/g, '&quot;')}" oninput="updateAgendaItemTitle(${idx}, this.value)" placeholder="Enter main agenda topic (e.g. Revision of B.Tech CSE Scheme & Syllabus)..." class="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#163832]">
+            <input type="text" value="${titleVal.replace(/"/g, '&quot;')}" oninput="updateAgendaItemTitle(${idx}, this.value)" placeholder="Enter main agenda topic (e.g. Revision of B.Tech CSE Scheme & Syllabus)..." class="w-full p-2.5 rounded-xl border border-slate-300 text-xs font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#39513E]">
           </div>
-          <button type="button" onclick="addSubAgenda(${idx})" class="px-2.5 py-1.5 bg-[#DAF1DE] text-[#051F20] hover:bg-[#8EB69B]/40 border border-[#8EB69B] rounded-xl text-[11px] font-bold transition flex items-center gap-1 cursor-pointer shrink-0" title="Add sub-agenda (a, b, c...)">
-            <svg class="w-3.5 h-3.5 text-[#163832]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+          <button type="button" onclick="addSubAgenda(${idx})" class="px-2.5 py-1.5 bg-[#F2F0EC] text-[#24332C] hover:bg-[#A99077]/40 border border-[#A99077] rounded-xl text-[11px] font-bold transition flex items-center gap-1 cursor-pointer shrink-0" title="Add sub-agenda (a, b, c...)">
+            <svg class="w-3.5 h-3.5 text-[#39513E]" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
             <span>+ Sub-Agenda</span>
           </button>
           <button type="button" onclick="removeAgendaItem(${idx})" class="p-2 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition cursor-pointer shrink-0" title="Remove entire agenda item">
@@ -1063,12 +1063,12 @@ function renderAgendaItems() {
 
         <!-- Nested Sub-Agendas List -->
         ${subList.length > 0 ? `
-          <div class="pl-9 pr-2 space-y-2 border-l-2 border-[#8EB69B]/40 ml-3.5">
-            <div class="text-[10px] font-bold text-[#163832] uppercase tracking-wider">Sub-Agendas:</div>
+          <div class="pl-9 pr-2 space-y-2 border-l-2 border-[#A99077]/40 ml-3.5">
+            <div class="text-[10px] font-bold text-[#39513E] uppercase tracking-wider">Sub-Agendas:</div>
             ${subList.map((sub, sIdx) => `
               <div class="flex items-center gap-2">
-                <span class="w-5 h-5 rounded-md bg-[#DAF1DE] text-[#0B2B26] font-bold flex items-center justify-center text-[10px] shrink-0 font-mono-code">${String.fromCharCode(97 + sIdx)})</span>
-                <input type="text" value="${sub.replace(/"/g, '&quot;')}" oninput="updateSubAgenda(${idx}, ${sIdx}, this.value)" placeholder="Enter sub-agenda point (e.g. Assessment metrics)..." class="flex-1 p-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#163832]">
+                <span class="w-5 h-5 rounded-md bg-[#F2F0EC] text-[#24332C] font-bold flex items-center justify-center text-[10px] shrink-0 font-mono-code">${String.fromCharCode(97 + sIdx)})</span>
+                <input type="text" value="${sub.replace(/"/g, '&quot;')}" oninput="updateSubAgenda(${idx}, ${sIdx}, this.value)" placeholder="Enter sub-agenda point (e.g. Assessment metrics)..." class="flex-1 p-2 rounded-lg border border-slate-200 text-xs font-medium text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#39513E]">
                 <button type="button" onclick="removeSubAgenda(${idx}, ${sIdx})" class="p-1.5 text-slate-300 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition cursor-pointer" title="Remove sub-agenda">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
@@ -1276,9 +1276,9 @@ function renderExternalParticipants() {
     <div class="bg-white border border-slate-200 rounded-2xl p-4 space-y-3 shadow-2xs">
       <div class="flex items-center justify-between border-b border-slate-100 pb-2">
         <div class="flex items-center gap-2">
-          <span class="w-6 h-6 rounded-lg bg-[#0B2B26] text-[#DAF1DE] font-bold flex items-center justify-center text-[10px] shrink-0 font-mono-code">${idx + 1}</span>
-          <span class="font-bold text-xs text-[#051F20]">External Professor / Expert #${idx + 1}</span>
-          <span class="text-[9px] bg-[#DAF1DE] text-[#0B2B26] font-bold px-2 py-0.5 rounded-full border border-[#8EB69B]">Other University</span>
+          <span class="w-6 h-6 rounded-lg bg-[#24332C] text-[#F2F0EC] font-bold flex items-center justify-center text-[10px] shrink-0 font-mono-code">${idx + 1}</span>
+          <span class="font-bold text-xs text-[#24332C]">External Professor / Expert #${idx + 1}</span>
+          <span class="text-[9px] bg-[#F2F0EC] text-[#24332C] font-bold px-2 py-0.5 rounded-full border border-[#A99077]">Other University</span>
         </div>
         <button type="button" onclick="removeExternalParticipant(${idx})" class="text-rose-600 hover:text-rose-800 text-xs font-bold flex items-center gap-1 hover:underline cursor-pointer">
           <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
@@ -1290,34 +1290,34 @@ function renderExternalParticipants() {
         <div>
           <label class="block font-bold text-slate-700 text-[11px] mb-1">Title & Full Name *</label>
           <div class="flex gap-1.5">
-            <select onchange="updateExternalParticipantField(${idx}, 'title', this.value)" class="p-2 rounded-xl border border-slate-300 font-bold bg-slate-50 text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#163832] shrink-0">
+            <select onchange="updateExternalParticipantField(${idx}, 'title', this.value)" class="p-2 rounded-xl border border-slate-300 font-bold bg-slate-50 text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#39513E] shrink-0">
               <option value="Prof." ${ext.title === 'Prof.' ? 'selected' : ''}>Prof.</option>
               <option value="Dr." ${ext.title === 'Dr.' ? 'selected' : ''}>Dr.</option>
               <option value="Mr." ${ext.title === 'Mr.' ? 'selected' : ''}>Mr.</option>
               <option value="Ms." ${ext.title === 'Ms.' ? 'selected' : ''}>Ms.</option>
             </select>
-            <input type="text" value="${(ext.name || '').replace(/"/g, '&quot;')}" oninput="updateExternalParticipantField(${idx}, 'name', this.value)" placeholder="e.g. Geeta Sikka" class="flex-1 p-2 rounded-xl border border-slate-300 font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#163832]">
+            <input type="text" value="${(ext.name || '').replace(/"/g, '&quot;')}" oninput="updateExternalParticipantField(${idx}, 'name', this.value)" placeholder="e.g. Geeta Sikka" class="flex-1 p-2 rounded-xl border border-slate-300 font-bold text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#39513E]">
           </div>
         </div>
 
         <div>
           <label class="block font-bold text-slate-700 text-[11px] mb-1">External University / Institution *</label>
-          <input type="text" value="${(ext.university || ext.organization || '').replace(/"/g, '&quot;')}" oninput="updateExternalParticipantField(${idx}, 'university', this.value)" placeholder="e.g. National Institute of Technology, Delhi" class="w-full p-2 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-[#163832]">
+          <input type="text" value="${(ext.university || ext.organization || '').replace(/"/g, '&quot;')}" oninput="updateExternalParticipantField(${idx}, 'university', this.value)" placeholder="e.g. National Institute of Technology, Delhi" class="w-full p-2 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-[#39513E]">
         </div>
 
         <div>
           <label class="block font-bold text-slate-700 text-[11px] mb-1">Designation & Department</label>
-          <input type="text" value="${(ext.designation || '').replace(/"/g, '&quot;')}" oninput="updateExternalParticipantField(${idx}, 'designation', this.value)" placeholder="e.g. Professor, Dept. of CSE" class="w-full p-2 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-[#163832]">
+          <input type="text" value="${(ext.designation || '').replace(/"/g, '&quot;')}" oninput="updateExternalParticipantField(${idx}, 'designation', this.value)" placeholder="e.g. Professor, Dept. of CSE" class="w-full p-2 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-[#39513E]">
         </div>
 
         <div>
           <label class="block font-bold text-slate-700 text-[11px] mb-1">Email Address</label>
-          <input type="email" value="${(ext.email || '').replace(/"/g, '&quot;')}" oninput="updateExternalParticipantField(${idx}, 'email', this.value)" placeholder="e.g. geetasikka@nitdelhi.ac.in" class="w-full p-2 rounded-xl border border-slate-300 font-mono-code text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#163832]">
+          <input type="email" value="${(ext.email || '').replace(/"/g, '&quot;')}" oninput="updateExternalParticipantField(${idx}, 'email', this.value)" placeholder="e.g. geetasikka@nitdelhi.ac.in" class="w-full p-2 rounded-xl border border-slate-300 font-mono-code text-slate-900 focus:outline-none focus:ring-1 focus:ring-[#39513E]">
         </div>
 
         <div>
           <label class="block font-bold text-slate-700 text-[11px] mb-1">Committee Role (For Official MoM)</label>
-          <select onchange="updateExternalParticipantField(${idx}, 'role', this.value)" class="w-full p-2 rounded-xl border border-slate-300 font-semibold bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#163832]">
+          <select onchange="updateExternalParticipantField(${idx}, 'role', this.value)" class="w-full p-2 rounded-xl border border-slate-300 font-semibold bg-white text-slate-800 focus:outline-none focus:ring-1 focus:ring-[#39513E]">
             <option value="Member" ${ext.role === 'Member' ? 'selected' : ''}>Member</option>
             <option value="Special Invitee" ${ext.role === 'Special Invitee' ? 'selected' : ''}>Special Invitee</option>
             <option value="Chairperson" ${ext.role === 'Chairperson' ? 'selected' : ''}>Chairperson</option>
@@ -1329,7 +1329,7 @@ function renderExternalParticipants() {
 
         <div>
           <label class="block font-bold text-slate-700 text-[11px] mb-1">Department (Optional)</label>
-          <input type="text" value="${(ext.department || '').replace(/"/g, '&quot;')}" oninput="updateExternalParticipantField(${idx}, 'department', this.value)" placeholder="e.g. Computer Science & Engg." class="w-full p-2 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-[#163832]">
+          <input type="text" value="${(ext.department || '').replace(/"/g, '&quot;')}" oninput="updateExternalParticipantField(${idx}, 'department', this.value)" placeholder="e.g. Computer Science & Engg." class="w-full p-2 rounded-xl border border-slate-300 text-slate-900 font-medium focus:outline-none focus:ring-1 focus:ring-[#39513E]">
         </div>
       </div>
     </div>
@@ -1399,7 +1399,7 @@ function renderMatrixTable(data) {
   let headerHtml = `
     <div class="grid bg-slate-50 border-b border-slate-200 text-[11px] font-bold text-slate-700 text-center py-2.5" style="${gridStyle}">
       <div class="text-left pl-3 text-slate-500">Faculty</div>
-      ${data.slots.map(s => `<div class="${s.isUserSuggested ? 'text-[#0B2B26] bg-[#DAF1DE]/60 rounded px-1' : ''}">${s.label}${s.isUserSuggested ? '<span class="block text-[9px] text-[#163832]">★ Selected</span>' : ''}</div>`).join('')}
+      ${data.slots.map(s => `<div class="${s.isUserSuggested ? 'text-[#24332C] bg-[#F2F0EC]/60 rounded px-1' : ''}">${s.label}${s.isUserSuggested ? '<span class="block text-[9px] text-[#39513E]">★ Selected</span>' : ''}</div>`).join('')}
     </div>
   `;
 
@@ -1492,10 +1492,10 @@ function renderSummaryStep() {
           <strong class="block text-slate-800 font-bold mb-1">Participants (${selectedStaffIds.length + validExt.length}):</strong>
           <p class="text-slate-700 font-medium">• <strong>${selectedStaffIds.length} IGDTUW Faculty:</strong> Internal staff selected</p>
           ${validExt.length > 0 ? `
-            <div class="mt-1 pl-2 border-l-2 border-[#8EB69B] space-y-0.5">
-              <span class="text-[11px] font-bold text-[#163832]">• ${validExt.length} External Professor(s) from Other Universities:</span>
+            <div class="mt-1 pl-2 border-l-2 border-[#A99077] space-y-0.5">
+              <span class="text-[11px] font-bold text-[#39513E]">• ${validExt.length} External Professor(s) from Other Universities:</span>
               ${validExt.map(e => `
-                <p class="text-slate-600 text-[11px]">${e.title || 'Prof.'} <strong>${e.name}</strong>, ${e.designation || 'Professor'} (${e.university || e.organization || 'External Inst.'}) — <span class="text-[#0B2B26] font-bold">${e.role || 'Member'}</span></p>
+                <p class="text-slate-600 text-[11px]">${e.title || 'Prof.'} <strong>${e.name}</strong>, ${e.designation || 'Professor'} (${e.university || e.organization || 'External Inst.'}) — <span class="text-[#24332C] font-bold">${e.role || 'Member'}</span></p>
               `).join('')}
             </div>
           ` : ''}
@@ -1503,7 +1503,7 @@ function renderSummaryStep() {
         
         ${agendas.length > 0 ? `
           <div class="mt-2 pt-2 border-t border-slate-100">
-            <strong class="block text-[#051F20] font-bold mb-1">Structured Agenda Topics (${agendas.length}):</strong>
+            <strong class="block text-[#24332C] font-bold mb-1">Structured Agenda Topics (${agendas.length}):</strong>
             <div class="space-y-1.5">
               ${agendas.map((a, i) => `
                 <div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200">
@@ -1610,18 +1610,18 @@ async function renderMoMScreen() {
   container.innerHTML = data.moms.map(m => {
     const isApproved = (m.status || '').toLowerCase().includes('approved') || (m.status || '').toLowerCase().includes('signed');
     const badgeClass = isApproved 
-      ? 'bg-[#DAF1DE] text-[#051F20] border border-[#8EB69B] font-bold' 
+      ? 'bg-[#F2F0EC] text-[#24332C] border border-[#A99077] font-bold' 
       : 'bg-amber-50 text-amber-800 border border-amber-200 font-bold';
 
     return `
-    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4 hover:border-[#8EB69B] transition">
+    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4 hover:border-[#A99077] transition">
       <div class="flex items-start justify-between">
         <div>
           <span class="text-[10px] uppercase px-2 py-0.5 rounded ${badgeClass}">${m.status.toUpperCase()}</span>
-          <h3 class="text-sm font-bold text-[#051F20] mt-1.5">${m.title}</h3>
+          <h3 class="text-sm font-bold text-[#24332C] mt-1.5">${m.title}</h3>
           <p class="text-xs text-slate-500">${m.date} • ${m.time}</p>
         </div>
-        <span class="w-8 h-8 rounded-lg bg-[#DAF1DE] text-[#0B2B26] flex items-center justify-center font-bold text-xs border border-[#8EB69B]">DOC</span>
+        <span class="w-8 h-8 rounded-lg bg-[#F2F0EC] text-[#24332C] flex items-center justify-center font-bold text-xs border border-[#A99077]">DOC</span>
       </div>
       <div class="text-xs text-slate-600 space-y-1 bg-slate-50 p-3 rounded-xl border border-slate-100">
         <p><span class="font-bold text-slate-800">Attendees:</span> ${(m.attendees || []).join(', ')}</p>
@@ -1630,8 +1630,8 @@ async function renderMoMScreen() {
       <div class="flex items-center justify-between pt-2 border-t border-slate-100">
         <span class="text-[11px] text-slate-400 font-mono-code">Ref: ${m.reference_no || 'IGDTUW/AC/2026'}</span>
         <div class="flex items-center gap-2">
-          <button onclick="openMoMEditor('${m.id}')" class="px-3 py-1.5 text-xs font-bold text-[#0B2B26] bg-[#DAF1DE] hover:bg-[#8EB69B]/40 rounded-xl transition border border-[#8EB69B] cursor-pointer">Edit MoM</button>
-          <button onclick="approveMoM('${m.id}')" class="px-3 py-1.5 text-xs font-bold text-white bg-[#163832] hover:bg-[#0B2B26] rounded-xl transition cursor-pointer">Approve</button>
+          <button onclick="openMoMEditor('${m.id}')" class="px-3 py-1.5 text-xs font-bold text-[#24332C] bg-[#F2F0EC] hover:bg-[#A99077]/40 rounded-xl transition border border-[#A99077] cursor-pointer">Edit MoM</button>
+          <button onclick="approveMoM('${m.id}')" class="px-3 py-1.5 text-xs font-bold text-white bg-[#39513E] hover:bg-[#24332C] rounded-xl transition cursor-pointer">Approve</button>
         </div>
       </div>
     </div>
@@ -1920,7 +1920,7 @@ function renderOfficialMoMTemplate(meeting, attendance) {
               <span class="text-slate-600">, ${m.designation || 'Faculty Member'}, ${affil}</span>
             </div>
           </div>
-          <div class="font-bold text-[#163832] shrink-0 text-right font-mono-code ml-2">
+          <div class="font-bold text-[#39513E] shrink-0 text-right font-mono-code ml-2">
             : ${m.role || 'Member'}
           </div>
         </div>
@@ -1963,9 +1963,9 @@ function renderOfficialMoMTemplate(meeting, attendance) {
         return `
           <div class="space-y-3 pt-4 border-t border-slate-200">
             <div class="font-extrabold text-xs sm:text-sm text-slate-900 flex items-start gap-2">
-              <span class="w-6 h-6 rounded-md bg-[#0B2B26] text-[#DAF1DE] flex items-center justify-center font-bold text-[11px] shrink-0 font-mono-code">${idx + 1}</span>
+              <span class="w-6 h-6 rounded-md bg-[#24332C] text-[#F2F0EC] flex items-center justify-center font-bold text-[11px] shrink-0 font-mono-code">${idx + 1}</span>
               <div>
-                <span>Item No. <span class="mom-mtg-num-digits font-extrabold text-[#0B2B26]">${mtgNumDigits}</span>.${String(idx + 1).padStart(2, '0')}:</span>
+                <span>Item No. <span class="mom-mtg-num-digits font-extrabold text-[#24332C]">${mtgNumDigits}</span>.${String(idx + 1).padStart(2, '0')}:</span>
                 <span class="text-slate-900">${itemTitle}</span>
               </div>
             </div>
@@ -1974,7 +1974,7 @@ function renderOfficialMoMTemplate(meeting, attendance) {
               <div class="pl-8 space-y-1.5 text-xs text-slate-700 font-medium">
                 ${subList.map((sub, sIdx) => `
                   <div class="flex items-start gap-2">
-                    <span class="font-bold text-[#163832] font-mono-code">${String.fromCharCode(97 + sIdx)})</span>
+                    <span class="font-bold text-[#39513E] font-mono-code">${String.fromCharCode(97 + sIdx)})</span>
                     <span>${sub}</span>
                   </div>
                 `).join('')}
@@ -1985,9 +1985,9 @@ function renderOfficialMoMTemplate(meeting, attendance) {
             <div class="space-y-1 pl-2 sm:pl-8">
               <div class="flex items-center justify-between">
                 <label class="text-[11px] font-bold text-black uppercase tracking-wider">Council Deliberations & Recommendation (Editable):</label>
-                <span class="text-[10px] font-semibold text-[#163832]">Type deliberation details below</span>
+                <span class="text-[10px] font-semibold text-[#39513E]">Type deliberation details below</span>
               </div>
-              <div contenteditable="true" data-placeholder="Enter deliberations and council resolutions for this item..." class="mom-deliberation-box p-3.5 min-h-[90px] border border-dashed border-slate-400 rounded-xl bg-white focus:border-[#163832] focus:ring-1 focus:ring-[#163832] text-xs sm:text-[13px] leading-relaxed text-black not-italic font-normal transition outline-none" data-agenda-index="${idx}"></div>
+              <div contenteditable="true" data-placeholder="Enter deliberations and council resolutions for this item..." class="mom-deliberation-box p-3.5 min-h-[90px] border border-dashed border-slate-400 rounded-xl bg-white focus:border-[#39513E] focus:ring-1 focus:ring-[#39513E] text-xs sm:text-[13px] leading-relaxed text-black not-italic font-normal transition outline-none" data-agenda-index="${idx}"></div>
             </div>
           </div>
         `;
@@ -2409,13 +2409,13 @@ function renderAttendanceModalList() {
           
           <!-- Participant Info -->
           <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-8 h-8 rounded-xl ${isExternal ? 'bg-[#235347] text-white' : 'bg-[#0B2B26] text-[#DAF1DE]'} font-bold flex items-center justify-center text-xs shrink-0">
+            <span class="w-8 h-8 rounded-xl ${isExternal ? 'bg-[#39513E] text-white' : 'bg-[#24332C] text-[#F2F0EC]'} font-bold flex items-center justify-center text-xs shrink-0">
               ${isExternal ? 'EXT' : (m.name || 'U').substring(0, 2).toUpperCase()}
             </span>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5 flex-wrap">
                 <span class="font-extrabold text-xs text-slate-900 truncate">${m.title ? m.title + ' ' : ''}${m.name}</span>
-                ${isExternal ? '<span class="text-[9px] bg-[#DAF1DE] text-[#051F20] font-bold px-1.5 py-0.2 rounded border border-[#8EB69B]">External Professor</span>' : '<span class="text-[9px] bg-slate-100 text-slate-600 font-bold px-1.5 py-0.2 rounded">IGDTUW</span>'}
+                ${isExternal ? '<span class="text-[9px] bg-[#F2F0EC] text-[#24332C] font-bold px-1.5 py-0.2 rounded border border-[#A99077]">External Professor</span>' : '<span class="text-[9px] bg-slate-100 text-slate-600 font-bold px-1.5 py-0.2 rounded">IGDTUW</span>'}
               </div>
               <p class="text-[11px] text-slate-600 truncate">${m.designation}${m.affiliation ? ' • ' + m.affiliation : ''}</p>
             </div>
@@ -2424,7 +2424,7 @@ function renderAttendanceModalList() {
           <!-- Attendance Status Toggle & Role Selector -->
           <div class="flex items-center gap-2 shrink-0 self-end sm:self-auto">
             <!-- Committee Role Selector -->
-            <select onchange="updateMemberAttendanceRole(${idx}, this.value)" class="p-1.5 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#163832]">
+            <select onchange="updateMemberAttendanceRole(${idx}, this.value)" class="p-1.5 rounded-lg border border-slate-300 text-[11px] font-semibold bg-white text-slate-700 focus:outline-none focus:ring-1 focus:ring-[#39513E]">
               <option value="Chairperson" ${m.role === 'Chairperson' ? 'selected' : ''}>Chairperson</option>
               <option value="Member" ${m.role === 'Member' ? 'selected' : ''}>Member</option>
               <option value="Member Secretary" ${m.role === 'Member Secretary' ? 'selected' : ''}>Member Secretary</option>
@@ -2574,7 +2574,7 @@ async function renderMeetingsList() {
   tbody.innerHTML = data.meetings.map(m => {
     const isApproved = (m.momStatus || '').toLowerCase().includes('approved') || (m.momStatus || '').toLowerCase().includes('signed');
     const badgeClass = isApproved 
-      ? 'bg-[#DAF1DE] text-[#051F20] border border-[#8EB69B] font-bold' 
+      ? 'bg-[#F2F0EC] text-[#24332C] border border-[#A99077] font-bold' 
       : 'bg-amber-50 text-amber-700 border border-amber-200 font-semibold';
 
     const facultyCount = (m.participants || []).length;
@@ -2587,29 +2587,29 @@ async function renderMeetingsList() {
         <span class="text-[11px] text-slate-400">${m.description || ''}</span>
       </td>
       <td class="p-3">
-        <span class="font-bold text-[#163832] block">${m.date}, ${m.start_time}</span>
+        <span class="font-bold text-[#39513E] block">${m.date}, ${m.start_time}</span>
         <span class="text-[10px] text-slate-400">${m.duration_minutes || 60} mins</span>
       </td>
       <td class="p-3">
         <span class="text-slate-800 font-medium">${facultyCount} Faculty${extCount > 0 ? ` + ${extCount} Ext` : ''}</span>
-        <span class="block text-[10px] text-[#235347]">Invited</span>
+        <span class="block text-[10px] text-[#39513E]">Invited</span>
       </td>
       <td class="p-3">
-        <span class="px-2 py-0.5 rounded bg-[#DAF1DE] text-[#0B2B26] font-semibold text-[10px] border border-[#8EB69B]">${m.location || 'Senate Room'}</span>
+        <span class="px-2 py-0.5 rounded bg-[#F2F0EC] text-[#24332C] font-semibold text-[10px] border border-[#A99077]">${m.location || 'Senate Room'}</span>
       </td>
       <td class="p-3">
         <span class="px-2 py-0.5 rounded ${badgeClass} text-[10px]">${(m.momStatus || 'Scheduled').toUpperCase()}</span>
       </td>
       <td class="p-3 text-right">
         <div class="flex items-center justify-end gap-1.5">
-          <button onclick="openMeetingAttendanceModal('${m.id}')" class="px-2.5 py-1 text-[11px] font-bold text-[#0B2B26] bg-[#DAF1DE] hover:bg-[#8EB69B]/40 rounded-lg transition border border-[#8EB69B] cursor-pointer" title="Record Attendance">
+          <button onclick="openMeetingAttendanceModal('${m.id}')" class="px-2.5 py-1 text-[11px] font-bold text-[#24332C] bg-[#F2F0EC] hover:bg-[#A99077]/40 rounded-lg transition border border-[#A99077] cursor-pointer" title="Record Attendance">
             📋 Attendance
           </button>
-          <button onclick="openMoMEditorForMeeting('${m.id}')" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#163832] hover:bg-[#0B2B26] rounded-lg transition cursor-pointer" title="Open Official MoM Document">
+          <button onclick="openMoMEditorForMeeting('${m.id}')" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#39513E] hover:bg-[#24332C] rounded-lg transition cursor-pointer" title="Open Official MoM Document">
             📝 MoM Draft
           </button>
           ${(m.googleMeetLink && m.googleMeetLink.trim()) ? `
-            <a href="${m.googleMeetLink.trim()}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#235347] hover:bg-[#0B2B26] rounded-lg transition cursor-pointer" title="Join Google Meet">
+            <a href="${m.googleMeetLink.trim()}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#39513E] hover:bg-[#24332C] rounded-lg transition cursor-pointer" title="Join Google Meet">
               🎥 Join Meet
             </a>
           ` : ''}
@@ -2900,10 +2900,10 @@ async function renderCalendarScreen() {
 
     let tableHtml = `
       <table class="w-full text-xs text-left border-collapse">
-        <thead class="bg-[#f5faf6] text-[#051F20] font-bold border-b border-slate-200">
+        <thead class="bg-[#F2F0EC] text-[#24332C] font-bold border-b border-slate-200">
           <tr>
-            <th class="p-3.5 border-r border-slate-200 w-36 text-[#163832] uppercase tracking-wider text-[11px]">Time Slot</th>
-            ${days.map(d => `<th class="p-3.5 border-r border-slate-200 text-center min-w-[145px] font-extrabold text-[#051F20]">${d}</th>`).join('')}
+            <th class="p-3.5 border-r border-slate-200 w-36 text-[#39513E] uppercase tracking-wider text-[11px]">Time Slot</th>
+            ${days.map(d => `<th class="p-3.5 border-r border-slate-200 text-center min-w-[145px] font-extrabold text-[#24332C]">${d}</th>`).join('')}
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-100">
@@ -2914,7 +2914,7 @@ async function renderCalendarScreen() {
       const slotEndM = toMins(slot.end);
 
       tableHtml += `<tr class="hover:bg-slate-50/40 transition">`;
-      tableHtml += `<td class="p-3 border-r border-slate-200 font-bold text-[#163832] font-mono-code bg-[#f5faf6]/60 whitespace-nowrap">${slot.label}</td>`;
+      tableHtml += `<td class="p-3 border-r border-slate-200 font-bold text-[#39513E] font-mono-code bg-[#F2F0EC]/60 whitespace-nowrap">${slot.label}</td>`;
 
       days.forEach(day => {
         const matches = timetable.filter(t => {
@@ -2934,11 +2934,11 @@ async function renderCalendarScreen() {
             const isLab = (ttMatch.type || '').toLowerCase().includes('lab');
             const cardCls = isLab
               ? 'bg-teal-50 border-teal-200 text-teal-950'
-              : 'bg-[#DAF1DE]/70 border-[#8EB69B] text-[#051F20]';
+              : 'bg-[#F2F0EC]/70 border-[#A99077] text-[#24332C]';
             const badgeCls = isLab
               ? 'bg-teal-600 text-white'
-              : 'bg-[#163832] text-[#DAF1DE]';
-            const roomCls = isLab ? 'text-teal-800' : 'text-[#235347]';
+              : 'bg-[#39513E] text-[#F2F0EC]';
+            const roomCls = isLab ? 'text-teal-800' : 'text-[#39513E]';
 
             tableHtml += `
               <div class="border ${cardCls} p-2.5 rounded-xl shadow-2xs space-y-1">
