@@ -78,15 +78,16 @@
 </head>
 <body class="bg-[#F2F0EC] text-slate-800 antialiased h-screen overflow-hidden flex flex-col font-sans">
 
-  <!-- Animated Startup Splash Screen (Matches Website Light/Green Palette) -->
-  <div id="app-splash-screen" class="fixed inset-0 z-[200] bg-white flex flex-col items-center justify-center transition-opacity duration-300">
+  <!-- Animated Spatial Glass Splash Screen (5-Color Earthy Palette) -->
+  <div id="app-splash-screen" class="fixed inset-0 z-[200] bg-[#F2F0EC] flex flex-col items-center justify-center transition-opacity duration-300 overflow-hidden">
+    <div class="absolute inset-0 pointer-events-none" style="background-image: radial-gradient(at 25% 25%, rgba(57, 81, 62, 0.16) 0px, transparent 55%), radial-gradient(at 78% 75%, rgba(169, 144, 119, 0.22) 0px, transparent 55%), radial-gradient(at 50% 50%, rgba(147, 109, 46, 0.08) 0px, transparent 60%);"></div>
     <div class="relative flex items-center justify-center">
-      <div class="splash-ring-animate absolute w-28 h-28 rounded-full bg-gradient-to-tr from-[#39513E] via-[#A99077] to-[#F2F0EC] opacity-55 blur-md"></div>
-      <div class="splash-logo-animate relative w-20 h-20 rounded-3xl bg-white border-2 border-[#A99077] p-2.5 flex items-center justify-center shadow-xl">
+      <div class="splash-ring-animate absolute w-28 h-28 rounded-full bg-gradient-to-tr from-[#24332C] via-[#936D2E] to-[#A99077] opacity-45 blur-md"></div>
+      <div class="splash-logo-animate relative w-20 h-20 rounded-3xl bg-white/75 backdrop-blur-xl border border-[#A99077]/60 p-2.5 flex items-center justify-center shadow-[0_16px_40px_-8px_rgba(36,51,44,0.28)]">
         <img src="/images/igdtuw-logo.png" alt="MeetFlow" class="w-full h-full object-contain rounded-2xl">
       </div>
     </div>
-    <p class="mt-6 text-xs font-extrabold tracking-[0.22em] uppercase text-[#24332C]">MeetFlow</p>
+    <p class="relative mt-6 text-xs font-extrabold tracking-[0.24em] uppercase text-[#24332C]">MeetFlow</p>
   </div>
 
   <!-- Top App Navigation Bar (Deep Spruce Green with Soft Sage Accent Line) -->

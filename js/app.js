@@ -1549,6 +1549,21 @@ async function finalizeAndScheduleMeeting() {
       externalParticipants: validExt
     });
 
+    // Dispatch background Web Push notifications to invited participants (works even when browser is closed)
+    if (selectedStaffIds.length > 0) {
+      fetch('/api/push?action=send', {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          recipientUserIds: selectedStaffIds,
+          title: `Meeting Invite: ${title}`,
+          body: `${date} at ${start_time} • ${location || 'IGDTUW'}`,
+          url: '/'
+        })
+      }).catch(() => {});
+    }
+
     const extText = validExt.length > 0 ? `\n• External guest invites sent to: ${validExt.map(e => (e.title ? e.title + ' ' : '') + e.name + ' (' + (e.university || 'External') + ')').join(', ')}` : '';
     alert(`✓ Success! Meeting '${title}' scheduled for ${date} at ${start_time}.\n\n• Google Calendar invites dispatched to ${selectedStaffIds.length} university faculty.${extText}\n• Live attendance watchdog will prompt as soon as meeting start time arrives.`);
     navigateTo('my-meetings');
@@ -3081,21 +3096,70 @@ async function registerServiceWorkerForNotifications() {
   }
 }
 
+function urlBase64ToUint8Array(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4);
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/');
+  const rawData = window.atob(base64);
+  const outputArray = new Uint8Array(rawData.length);
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i);
+  }
+  return outputArray;
+}
+
+async function subscribeToWebPush() {
+  try {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window)) return;
+    if (Notification.permission !== 'granted') return;
+
+    const reg = swRegistrationCache || await navigator.serviceWorker.ready;
+    if (!reg || !reg.pushManager) return;
+
+    const keyRes = await fetch('/api/push?action=vapid_public_key');
+    if (!keyRes.ok) return;
+    const keyData = await keyRes.json();
+    if (!keyData || !keyData.configured || !keyData.publicKey) return;
+
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlBase64ToUint8Array(keyData.publicKey)
+      });
+    }
+
+    await fetch('/api/push?action=subscribe', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ subscription: sub })
+    });
+  } catch (e) {
+    console.debug('Web Push subscribe skipped:', e);
+  }
+}
+
 async function requestSystemNotificationPermission(interactive = false) {
   try {
     // 1. Capacitor Android LocalNotifications
     if (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications) {
       await window.Capacitor.Plugins.LocalNotifications.requestPermissions();
     }
-    // 2. Web / Desktop Browser Notification API
+    // 2. Web / Desktop Browser Notification API + Background Web Push
     if ('Notification' in window) {
       if (Notification.permission === 'default') {
         const perm = await Notification.requestPermission();
-        if (interactive && perm === 'granted') {
-          sendSystemMeetingNotification({ id: 'test', title: 'MeetFlow Alerts Enabled', start_time: 'Active', location: 'System Notifications' }, 30, true);
+        if (perm === 'granted') {
+          await subscribeToWebPush();
+          if (interactive) {
+            sendSystemMeetingNotification({ id: 'test', title: 'MeetFlow Alerts Enabled', start_time: 'Active', location: 'Background Push Notifications Ready' }, 30, true);
+          }
         }
-      } else if (interactive && Notification.permission === 'granted') {
-        sendSystemMeetingNotification({ id: 'test', title: 'MeetFlow Alerts Active', start_time: 'Ready', location: 'You will receive 30-min meeting reminders here.' }, 30, true);
+      } else if (Notification.permission === 'granted') {
+        await subscribeToWebPush();
+        if (interactive) {
+          sendSystemMeetingNotification({ id: 'test', title: 'MeetFlow Alerts Active', start_time: 'Ready', location: 'You will receive alerts even when browser tabs are closed.' }, 30, true);
+        }
       } else if (interactive && Notification.permission === 'denied') {
         alert('Browser notifications are blocked. Please allow notifications for this site in your browser settings.');
       }
