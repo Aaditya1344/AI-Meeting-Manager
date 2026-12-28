@@ -76,17 +76,17 @@
   <link rel="stylesheet" href="/css/style.css">
   <script src="https://accounts.google.com/gsi/client" async defer></script>
 </head>
-<body class="bg-[#051F20] text-slate-800 antialiased h-screen overflow-hidden flex flex-col font-sans">
+<body class="bg-[#f5faf6] text-slate-800 antialiased h-screen overflow-hidden flex flex-col font-sans">
 
-  <!-- Animated Startup Splash Screen (Prevents login flash while verifying session / loading) -->
-  <div id="app-splash-screen" class="fixed inset-0 z-[200] bg-[#050a09] flex flex-col items-center justify-center transition-opacity duration-300">
+  <!-- Animated Startup Splash Screen (Matches Website Light/Green Palette) -->
+  <div id="app-splash-screen" class="fixed inset-0 z-[200] bg-white flex flex-col items-center justify-center transition-opacity duration-300">
     <div class="relative flex items-center justify-center">
-      <div class="splash-ring-animate absolute w-28 h-28 rounded-full bg-gradient-to-tr from-[#235347] via-[#8EB69B] to-[#DAF1DE] opacity-40 blur-md"></div>
-      <div class="splash-logo-animate relative w-20 h-20 rounded-3xl bg-[#0B2B26] border border-[#8EB69B]/50 p-2.5 flex items-center justify-center shadow-2xl">
+      <div class="splash-ring-animate absolute w-28 h-28 rounded-full bg-gradient-to-tr from-[#163832] via-[#8EB69B] to-[#DAF1DE] opacity-55 blur-md"></div>
+      <div class="splash-logo-animate relative w-20 h-20 rounded-3xl bg-white border-2 border-[#8EB69B] p-2.5 flex items-center justify-center shadow-xl">
         <img src="/images/igdtuw-logo.png" alt="MeetFlow" class="w-full h-full object-contain rounded-2xl">
       </div>
     </div>
-    <p class="mt-6 text-xs font-bold tracking-[0.22em] uppercase text-[#8EB69B]/90">MeetFlow</p>
+    <p class="mt-6 text-xs font-extrabold tracking-[0.22em] uppercase text-[#0B2B26]">MeetFlow</p>
   </div>
 
   <!-- Top App Navigation Bar (Deep Spruce Green with Soft Sage Accent Line) -->
@@ -215,7 +215,7 @@
     <main class="flex-1 bg-[#f5faf6] overflow-y-auto relative" id="main-content-canvas">
 
       <!-- Pull-to-Refresh Curved Wave + Floating Emblem (Mobile) -->
-      <div id="ptr-indicator" class="w-full bg-[#050a09] relative flex items-end justify-center select-none pointer-events-none">
+      <div id="ptr-indicator" class="w-full bg-[#0B2B26] relative flex items-end justify-center select-none pointer-events-none">
         <div id="ptr-logo-wrap" class="relative z-10 mb-2 flex items-center justify-center transition-transform duration-150">
           <div class="w-9 h-9 rounded-full bg-[#0B2B26] border border-[#8EB69B]/70 p-1 shadow-[0_0_16px_rgba(142,182,155,0.65)] flex items-center justify-center">
             <img src="/images/igdtuw-logo.png" alt="Refreshing" class="w-full h-full object-contain rounded-full">
