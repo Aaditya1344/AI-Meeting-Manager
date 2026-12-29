@@ -84,7 +84,7 @@
     <div class="relative flex items-center justify-center">
       <div class="splash-ring-animate absolute w-28 h-28 rounded-full bg-gradient-to-tr from-[#24332C] via-[#936D2E] to-[#A99077] opacity-45 blur-md"></div>
       <div class="splash-logo-animate relative w-20 h-20 rounded-3xl bg-white/75 backdrop-blur-xl border border-[#A99077]/60 p-2.5 flex items-center justify-center shadow-[0_16px_40px_-8px_rgba(36,51,44,0.28)]">
-        <img src="/images/igdtuw-logo.png" alt="MeetFlow" class="w-full h-full object-contain rounded-2xl">
+        <img src="/images/igdtuw-logo.png" alt="MeetFlow" width="64" height="64" decoding="async" class="w-full h-full object-contain rounded-2xl">
       </div>
     </div>
     <p class="relative mt-6 text-xs font-extrabold tracking-[0.24em] uppercase text-[#24332C]">MeetFlow</p>
@@ -107,7 +107,7 @@
         </svg>
       </button>
 
-      <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" class="w-10 h-10 object-contain rounded-full border-2 border-white shadow-xs shrink-0 bg-white p-0.5">
+      <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" width="40" height="40" decoding="async" class="w-10 h-10 object-contain rounded-full border-2 border-white shadow-xs shrink-0 bg-white p-0.5">
       <div class="min-w-0">
         <h1 class="font-extrabold text-white tracking-tight text-sm sm:text-base md:text-lg lg:text-xl truncate leading-snug drop-shadow-xs">Indira Gandhi Delhi Technical University for Women</h1>
       </div>
@@ -142,7 +142,7 @@
       <!-- Mobile Close Header -->
       <div class="p-3 bg-[#24332C] text-white border-b border-[#39513E] flex items-center justify-between md:hidden">
         <div class="flex items-center gap-2">
-          <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" class="w-7 h-7 object-contain rounded-full border border-white bg-white">
+          <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" width="28" height="28" loading="lazy" decoding="async" class="w-7 h-7 object-contain rounded-full border border-white bg-white">
           <span class="font-bold text-xs text-white">IGDTUW Portal</span>
         </div>
         <button onclick="closeMobileSidebar()" class="p-1.5 rounded-lg text-white hover:bg-white/20" title="Close menu">
@@ -226,7 +226,7 @@
       <div id="ptr-indicator" class="w-full bg-[#24332C] relative flex items-end justify-center select-none pointer-events-none">
         <div id="ptr-logo-wrap" class="relative z-10 mb-2 flex items-center justify-center transition-transform duration-150">
           <div class="w-9 h-9 rounded-full bg-[#24332C] border border-[#A99077]/70 p-1 shadow-[0_0_16px_rgba(142,182,155,0.65)] flex items-center justify-center">
-            <img src="/images/igdtuw-logo.png" alt="Refreshing" class="w-full h-full object-contain rounded-full">
+            <img src="/images/igdtuw-logo.png" alt="Refreshing" width="36" height="36" loading="lazy" decoding="async" class="w-full h-full object-contain rounded-full">
           </div>
         </div>
         <svg id="ptr-wave-svg" viewBox="0 0 400 40" preserveAspectRatio="none" class="absolute bottom-0 left-0 w-full h-8">
@@ -248,7 +248,7 @@
           <div class="text-center space-y-3">
             <!-- Step 1: Logo Emblem Reveal -->
             <div class="login-anim-step-1 mx-auto w-20 h-20 bg-white/90 rounded-2xl flex items-center justify-center shadow-[0_10px_28px_-6px_rgba(36,51,44,0.2)] p-1.5 border border-[#A99077]/60">
-              <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" class="w-full h-full object-contain rounded-xl">
+              <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" width="80" height="80" decoding="async" class="w-full h-full object-contain rounded-xl">
             </div>
 
             <!-- Step 2: Portal Pill & Heading Reveal -->
@@ -696,13 +696,16 @@
       </section>
 
       <!-- SCREEN 8: MY MEETINGS -->
-      <section id="screen-my-meetings" class="hidden p-6 space-y-6">
-        <div class="flex items-center justify-between bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
+      <section id="screen-my-meetings" class="hidden p-4 sm:p-6 space-y-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-4 rounded-2xl border border-slate-200 shadow-xs">
           <h2 class="text-lg font-bold text-slate-900">My Institutional Meetings</h2>
-          <button onclick="navigateTo('create-meeting')" class="bg-indigo-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold">+ Schedule Meeting</button>
+          <div class="flex flex-wrap items-center gap-2">
+            <input type="search" id="meetings-search-input" placeholder="Search meetings, location..." class="px-3 py-1.5 rounded-lg border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#39513E]/30 w-48 sm:w-64">
+            <button onclick="navigateTo('create-meeting')" class="bg-indigo-600 text-white px-3.5 py-1.5 rounded-lg text-xs font-semibold cursor-pointer">+ Schedule Meeting</button>
+          </div>
         </div>
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-hidden">
-          <table class="w-full text-xs text-left">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-xs overflow-x-auto">
+          <table class="w-full text-xs text-left min-w-[600px]">
             <thead class="bg-slate-50 text-slate-600 font-semibold border-b border-slate-200">
               <tr>
                 <th class="p-3">Meeting Title</th>
@@ -716,6 +719,7 @@
             <tbody id="my-meetings-tbody" class="divide-y divide-slate-100 font-medium text-slate-700"></tbody>
           </table>
         </div>
+        <div id="meetings-pagination" class="flex items-center justify-between text-xs text-slate-600"></div>
       </section>
 
       <!-- SCREEN 10: AI ACTIVITY -->
@@ -794,7 +798,7 @@
           <div class="space-y-6">
             <!-- Header with Official IGDTUW Emblem -->
             <div class="text-center space-y-1 pb-2">
-              <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" class="w-16 h-16 mx-auto mb-2 object-contain">
+              <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" width="64" height="64" loading="lazy" decoding="async" class="w-16 h-16 mx-auto mb-2 object-contain">
               <h1 class="text-base sm:text-lg font-bold text-slate-900 uppercase tracking-wide">Indira Gandhi Delhi Technical University For Women</h1>
               <p class="text-xs text-slate-700 font-semibold">(Established by Govt. of Delhi vide Act 09 of 2012)</p>
               <p class="text-xs text-slate-700 font-medium">Kashmere Gate, Delhi-110006</p>
@@ -869,7 +873,7 @@
           <div class="space-y-6 pt-2">
             <!-- University Header -->
             <div class="text-center space-y-1 pb-2">
-              <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" class="w-14 h-14 mx-auto mb-2 object-contain">
+              <img src="/images/igdtuw-logo.png" alt="IGDTUW Logo" width="56" height="56" loading="lazy" decoding="async" class="w-14 h-14 mx-auto mb-2 object-contain">
               <h2 class="text-base sm:text-lg font-bold text-slate-900 uppercase tracking-wide">Indira Gandhi Delhi Technical University for Women</h2>
               <p class="text-xs text-slate-700 font-semibold">(Established by Govt. of Delhi vide Act 09 of 2012)</p>
               <p class="text-xs text-slate-700 font-medium">Kashmere Gate, Delhi-110006</p>
@@ -937,10 +941,14 @@
       <!-- SCREEN 13: STAFF DIRECTORY -->
       <section id="screen-staff" class="hidden p-4 sm:p-6 space-y-4 sm:space-y-6">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-          <h2 class="text-base sm:text-lg font-bold text-slate-900">IGDTUW Faculty & Staff Directory</h2>
-          <span class="text-xs text-slate-500 font-medium">Synced Institutional Directory</span>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">IGDTUW Faculty & Staff Directory</h2>
+            <span class="text-xs text-slate-500 font-medium">Synced Institutional Directory</span>
+          </div>
+          <input type="search" id="staff-search-input" placeholder="Search faculty, dept, email..." class="px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#39513E]/30 w-full sm:w-64">
         </div>
         <div id="staff-grid-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-4"></div>
+        <div id="staff-pagination" class="flex items-center justify-between text-xs text-slate-600"></div>
       </section>
 
       <!-- SCREEN 14: ADMIN CONTROL PANEL -->
@@ -1408,13 +1416,7 @@
     </button>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
-  <script>
-    if (window.pdfjsLib) {
-      window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-    }
-  </script>
-  <script src="/js/pdf_timetable_parser.js"></script>
+  <!-- pdf.js and pdf_timetable_parser.js are lazy-loaded on demand when uploading a PDF timetable -->
   <script src="/js/api.js"></script>
   <script src="/js/app.js"></script>
 </body>

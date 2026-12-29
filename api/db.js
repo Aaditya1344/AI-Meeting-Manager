@@ -1,5 +1,14 @@
 import { createClient } from "@supabase/supabase-js";
 import { jwtVerify } from "jose";
+import {
+  cacheGet,
+  cacheSet,
+  cacheDel,
+  checkRateLimit,
+  sendJson,
+  sanitizeText,
+  parsePagination
+} from "./_lib/security.js";
 
 function getSupabase() {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -36,6 +45,10 @@ export default async function handler(req, res) {
 
   const authEmail = session.email.toLowerCase();
   const userId = "usr_" + authEmail.replace(/[^a-z0-9]/gi, "_");
+
+  const allowed = await checkRateLimit(req, res, { scope: "db", userId, max: 90, windowSeconds: 60 });
+  if (!allowed) return;
+
   const action = (req.query && req.query.action) || (req.body && req.body.action) || "";
 
   try {
@@ -86,18 +99,28 @@ export default async function handler(req, res) {
       if (insErr) throw insErr;
 
       await claimPendingTimetableIfMatched(supabase, inserted.id, inserted.name);
+      await cacheDel("cache:staff");
       const { data: refreshed } = await supabase.from("users").select("*").eq("id", inserted.id).maybeSingle();
-      return res.json({ success: true, user: mapDbUser(refreshed || inserted) });
+      return sendJson(req, res, 200, { success: true, user: mapDbUser(refreshed || inserted) });
     }
 
     // 2. Get Staff Directory (authenticated users only; public institutional fields only)
     if (action === "get_staff") {
-      const { data, error } = await supabase
-        .from("users")
-        .select("id, email, name, avatar, role, designation, department, emp_id, cabin, status_label, gcal_synced, timetable_uploaded")
-        .order("name", { ascending: true });
-      if (error) throw error;
-      return res.json({ users: (data || []).map(mapDbUser) });
+      const { page, limit } = parsePagination(req, 200, 500);
+      let allUsers = await cacheGet("cache:staff");
+      if (!allUsers) {
+        const { data, error } = await supabase
+          .from("users")
+          .select("id, email, name, avatar, role, designation, department, emp_id, cabin, status_label, gcal_synced, timetable_uploaded")
+          .order("name", { ascending: true });
+        if (error) throw error;
+        allUsers = (data || []).map(mapDbUser);
+        await cacheSet("cache:staff", allUsers, 60);
+      }
+      const total = allUsers.length;
+      const start = (page - 1) * limit;
+      const users = allUsers.slice(start, start + limit);
+      return sendJson(req, res, 200, { users, total, page, limit, hasMore: start + users.length < total });
     }
 
     // 3. Update ONLY the logged-in user's own profile
@@ -122,7 +145,8 @@ export default async function handler(req, res) {
         .select()
         .single();
       if (error) throw error;
-      return res.json({ success: true, user: mapDbUser(data) });
+      await cacheDel("cache:staff");
+      return sendJson(req, res, 200, { success: true, user: mapDbUser(data) });
     }
 
     // 4. Admin-only: Update another user's system role
@@ -143,18 +167,26 @@ export default async function handler(req, res) {
         .select()
         .single();
       if (error) throw error;
-      return res.json({ success: true, user: mapDbUser(data) });
+      await cacheDel("cache:staff");
+      return sendJson(req, res, 200, { success: true, user: mapDbUser(data) });
     }
 
     // 5. Personal Timetable / Calendar (Strictly isolated to current userId)
     if (action === "get_timetable") {
+      const cacheKey = `cache:tt:${userId}`;
+      const cached = await cacheGet(cacheKey);
+      if (cached !== null) {
+        return sendJson(req, res, 200, { timetable: cached });
+      }
       const { data, error } = await supabase
         .from("timetables")
         .select("entries")
         .eq("user_id", userId)
         .maybeSingle();
       if (error) throw error;
-      return res.json({ timetable: (data && data.entries) || [] });
+      const entries = (data && data.entries) || [];
+      await cacheSet(cacheKey, entries, 120);
+      return sendJson(req, res, 200, { timetable: entries });
     }
 
     if (action === "save_timetable") {
@@ -164,7 +196,8 @@ export default async function handler(req, res) {
         .upsert({ user_id: userId, entries, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
       if (error) throw error;
       await supabase.from("users").update({ timetable_uploaded: entries.length > 0 }).eq("id", userId);
-      return res.json({ success: true, entries });
+      await cacheDel(`cache:tt:${userId}`, "cache:staff");
+      return sendJson(req, res, 200, { success: true, entries });
     }
 
     // 5b. Admin-only: Bulk assign parsed semester timetables (replaces previous semester)
@@ -183,144 +216,193 @@ export default async function handler(req, res) {
         await supabase.from("users").update({ timetable_uploaded: false }).neq("id", "");
       }
 
+      const nowIso = new Date().toISOString();
+      const validAssignments = assignments.filter(item => item && item.userId);
+      const ttRows = validAssignments.map(item => ({
+        user_id: item.userId,
+        entries: Array.isArray(item.entries) ? item.entries : [],
+        updated_at: nowIso
+      }));
+
       let updatedUsersCount = 0;
-      for (const item of assignments) {
-        if (!item || !item.userId) continue;
-        const entries = Array.isArray(item.entries) ? item.entries : [];
-        const { error: upErr } = await supabase
+      if (ttRows.length > 0) {
+        const { error: batchTtErr } = await supabase
           .from("timetables")
-          .upsert({ user_id: item.userId, entries, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
-        if (!upErr) {
-          await supabase.from("users").update({ timetable_uploaded: entries.length > 0 }).eq("id", item.userId);
-          updatedUsersCount++;
+          .upsert(ttRows, { onConflict: "user_id" });
+        if (batchTtErr) throw batchTtErr;
+
+        const nonEmptyIds = ttRows.filter(r => r.entries.length > 0).map(r => r.user_id);
+        const emptyIds = ttRows.filter(r => r.entries.length === 0).map(r => r.user_id);
+        if (nonEmptyIds.length > 0) {
+          await supabase.from("users").update({ timetable_uploaded: true }).in("id", nonEmptyIds);
         }
+        if (emptyIds.length > 0) {
+          await supabase.from("users").update({ timetable_uploaded: false }).in("id", emptyIds);
+        }
+        updatedUsersCount = ttRows.length;
+        await cacheDel(...ttRows.map(r => `cache:tt:${r.user_id}`), "cache:staff");
       }
+
+      const validPending = pendingAssignments.filter(p => p && p.facultyKey && p.facultyName);
+      const pendingRows = validPending.map(p => ({
+        faculty_key: sanitizeText(p.facultyKey, 120),
+        faculty_name: sanitizeText(p.facultyName, 160),
+        entries: Array.isArray(p.entries) ? p.entries : [],
+        source_file: sanitizeText(p.sourceFile || "", 200),
+        updated_at: nowIso
+      }));
 
       let pendingStoredCount = 0;
-      for (const p of pendingAssignments) {
-        if (!p || !p.facultyKey || !p.facultyName) continue;
-        const entries = Array.isArray(p.entries) ? p.entries : [];
-        const { error: pErr } = await supabase
+      if (pendingRows.length > 0) {
+        const { error: batchPendErr } = await supabase
           .from("pending_timetables")
-          .upsert({
-            faculty_key: p.facultyKey,
-            faculty_name: p.facultyName,
-            entries,
-            source_file: p.sourceFile || "",
-            updated_at: new Date().toISOString()
-          }, { onConflict: "faculty_key" });
-        if (!pErr) pendingStoredCount++;
+          .upsert(pendingRows, { onConflict: "faculty_key" });
+        if (batchPendErr) throw batchPendErr;
+        pendingStoredCount = pendingRows.length;
       }
 
-      return res.json({ success: true, updatedUsersCount, pendingStoredCount });
+      return sendJson(req, res, 200, { success: true, updatedUsersCount, pendingStoredCount });
     }
 
     // 6. Meetings (Strictly isolated to owner_id = current userId)
     if (action === "get_meetings") {
-      const { data, error } = await supabase
-        .from("meetings")
-        .select("*")
-        .eq("owner_id", userId)
-        .order("date", { ascending: true });
-      if (error) throw error;
-      return res.json({ meetings: (data || []).map(mapDbMeeting) });
+      const { page, limit } = parsePagination(req, 100, 300);
+      const cacheKey = `cache:meetings:${userId}`;
+      let allMeetings = await cacheGet(cacheKey);
+      if (!allMeetings) {
+        const { data, error } = await supabase
+          .from("meetings")
+          .select("*")
+          .eq("owner_id", userId)
+          .order("date", { ascending: true });
+        if (error) throw error;
+        allMeetings = (data || []).map(mapDbMeeting);
+        await cacheSet(cacheKey, allMeetings, 45);
+      }
+      const total = allMeetings.length;
+      const start = (page - 1) * limit;
+      const meetings = allMeetings.slice(start, start + limit);
+      return sendJson(req, res, 200, { meetings, total, page, limit, hasMore: start + meetings.length < total });
     }
 
     if (action === "create_meeting") {
       const b = req.body || {};
-      const mtgId = b.id || ("mtg_" + Date.now());
+      const mtgId = sanitizeText(b.id || ("mtg_" + Date.now()), 80);
       const row = {
         id: mtgId,
         owner_id: userId,
         owner_email: authEmail,
-        title: b.title || "Untitled Meeting",
-        description: b.description || "",
+        title: sanitizeText(b.title || "Untitled Meeting", 200),
+        description: sanitizeText(b.description || "", 2000),
         organizer_id: userId,
-        organizer_name: b.organizerName || session.name || authEmail,
-        participants: b.participants || b.participantIds || [],
-        external_participants: b.externalParticipants || [],
-        agenda_items: b.agendaItems || [],
-        attendance: b.attendance || [],
-        date: b.date || new Date().toISOString().split("T")[0],
-        start_time: b.start_time || "10:00",
+        organizer_name: sanitizeText(b.organizerName || session.name || authEmail, 160),
+        participants: Array.isArray(b.participants || b.participantIds) ? (b.participants || b.participantIds) : [],
+        external_participants: Array.isArray(b.externalParticipants) ? b.externalParticipants : [],
+        agenda_items: Array.isArray(b.agendaItems) ? b.agendaItems : [],
+        attendance: Array.isArray(b.attendance) ? b.attendance : [],
+        date: sanitizeText(b.date || new Date().toISOString().split("T")[0], 20),
+        start_time: sanitizeText(b.start_time || "10:00", 20),
         duration_minutes: Number(b.duration_minutes) || 60,
-        time_range: b.time || (b.start_time || "10:00"),
-        location: b.location || "",
-        google_meet_link: (b.googleMeetLink || "").trim(),
+        time_range: sanitizeText(b.time || (b.start_time || "10:00"), 40),
+        location: sanitizeText(b.location || "", 200),
+        google_meet_link: sanitizeText((b.googleMeetLink || "").trim(), 300),
         status: "Scheduled",
-        priority: b.priority || "Medium",
-        type: b.type || "Departmental",
+        priority: sanitizeText(b.priority || "Medium", 30),
+        type: sanitizeText(b.type || "Departmental", 60),
         mom_status: "Draft Ready"
       };
       const { data, error } = await supabase.from("meetings").insert(row).select().single();
       if (error) throw error;
-      return res.json({ success: true, meeting: mapDbMeeting(data) });
+      await cacheDel(`cache:meetings:${userId}`);
+      return sendJson(req, res, 200, { success: true, meeting: mapDbMeeting(data) });
     }
 
     if (action === "update_meeting") {
       const b = req.body || {};
       const updates = { updated_at: new Date().toISOString() };
       if (b.attendance !== undefined) updates.attendance = b.attendance;
-      if (b.momStatus !== undefined) updates.mom_status = b.momStatus;
-      if (b.status !== undefined) updates.status = b.status;
+      if (b.momStatus !== undefined) updates.mom_status = sanitizeText(b.momStatus, 40);
+      if (b.status !== undefined) updates.status = sanitizeText(b.status, 40);
 
       const { data, error } = await supabase
         .from("meetings")
         .update(updates)
-        .eq("id", b.meetingId)
+        .eq("id", sanitizeText(b.meetingId, 80))
         .eq("owner_id", userId)
         .select()
         .single();
       if (error) throw error;
-      return res.json({ success: true, meeting: mapDbMeeting(data) });
+      await cacheDel(`cache:meetings:${userId}`);
+      return sendJson(req, res, 200, { success: true, meeting: mapDbMeeting(data) });
     }
 
     // 7. MoMs (Strictly isolated to owner_id = current userId)
     if (action === "get_moms") {
-      const { data, error } = await supabase
-        .from("moms")
-        .select("*")
-        .eq("owner_id", userId)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return res.json({ moms: (data || []).map(mapDbMoM) });
+      const { page, limit } = parsePagination(req, 100, 300);
+      const cacheKey = `cache:moms:${userId}`;
+      let allMoms = await cacheGet(cacheKey);
+      if (!allMoms) {
+        const { data, error } = await supabase
+          .from("moms")
+          .select("*")
+          .eq("owner_id", userId)
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        allMoms = (data || []).map(mapDbMoM);
+        await cacheSet(cacheKey, allMoms, 60);
+      }
+      const total = allMoms.length;
+      const start = (page - 1) * limit;
+      const moms = allMoms.slice(start, start + limit);
+      return sendJson(req, res, 200, { moms, total, page, limit, hasMore: start + moms.length < total });
     }
 
     if (action === "save_mom") {
       const b = req.body || {};
-      const momId = b.id || ("mom_" + Date.now());
+      const momId = sanitizeText(b.id || ("mom_" + Date.now()), 80);
       const row = {
         id: momId,
         owner_id: userId,
-        meeting_id: b.meetingId || null,
-        reference_no: b.reference_no || "",
-        meeting_number: b.meetingNumber || "",
-        title: b.title || "Minutes of Meeting",
-        date: b.date || "",
-        time_range: b.time || "",
-        status: b.status || "Draft Ready",
-        author: b.author || session.name || authEmail,
-        attendees: b.attendees || [],
-        decisions: b.decisions || [],
-        deliberations: b.deliberations || [],
-        summary: b.summary || "",
-        action_items: b.actionItems || [],
+        meeting_id: b.meetingId ? sanitizeText(b.meetingId, 80) : null,
+        reference_no: sanitizeText(b.reference_no || "", 120),
+        meeting_number: sanitizeText(b.meetingNumber || "", 60),
+        title: sanitizeText(b.title || "Minutes of Meeting", 200),
+        date: sanitizeText(b.date || "", 30),
+        time_range: sanitizeText(b.time || "", 40),
+        status: sanitizeText(b.status || "Draft Ready", 40),
+        author: sanitizeText(b.author || session.name || authEmail, 160),
+        attendees: Array.isArray(b.attendees) ? b.attendees : [],
+        decisions: Array.isArray(b.decisions) ? b.decisions : [],
+        deliberations: Array.isArray(b.deliberations) ? b.deliberations : [],
+        summary: sanitizeText(b.summary || "", 4000),
+        action_items: Array.isArray(b.actionItems) ? b.actionItems : [],
         updated_at: new Date().toISOString()
       };
       const { data, error } = await supabase.from("moms").upsert(row, { onConflict: "id" }).select().single();
       if (error) throw error;
-      return res.json({ success: true, mom: mapDbMoM(data) });
+      await cacheDel(`cache:moms:${userId}`);
+      return sendJson(req, res, 200, { success: true, mom: mapDbMoM(data) });
     }
 
     // 8. Notifications (Strictly isolated to user_id)
     if (action === "get_notifications") {
-      const { data, error } = await supabase
-        .from("notifications")
-        .select("*")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false });
-      if (error) throw error;
-      return res.json({ notifications: data || [] });
+      const { page, limit } = parsePagination(req, 50, 200);
+      const cacheKey = `cache:notifications:${userId}`;
+      let allNotifications = await cacheGet(cacheKey);
+      if (!allNotifications) {
+        const { data, error } = await supabase
+          .from("notifications")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false });
+        if (error) throw error;
+        allNotifications = data || [];
+        await cacheSet(cacheKey, allNotifications, 30);
+      }
+      const total = allNotifications.length;
+      const start = (page - 1) * limit;
+      const notifications = allNotifications.slice(start, start + limit);
+      return sendJson(req, res, 200, { notifications, total, page, limit, hasMore: start + notifications.length < total });
     }
 
     if (action === "mark_notifications_read") {
@@ -329,7 +411,8 @@ export default async function handler(req, res) {
         .update({ is_read: true })
         .eq("user_id", userId);
       if (error) throw error;
-      return res.json({ success: true });
+      await cacheDel(`cache:notifications:${userId}`);
+      return sendJson(req, res, 200, { success: true });
     }
 
     return res.status(400).json({ error: "Unknown action" });

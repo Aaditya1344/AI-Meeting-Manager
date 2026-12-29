@@ -178,6 +178,94 @@ async function logoutUser() {
   location.reload();
 }
 
+// Performance & UX Helpers: Debounce, Lazy Script Loader, Skeletons, Pagination
+function debounce(fn, delay = 250) {
+  let timer = null;
+  return function (...args) {
+    clearTimeout(timer);
+    timer = setTimeout(() => fn.apply(this, args), delay);
+  };
+}
+
+let _pdfParserLoadPromise = null;
+function ensurePdfParserLoaded() {
+  if (window.IGDTUW_PDF_PARSER && window.pdfjsLib) return Promise.resolve();
+  if (_pdfParserLoadPromise) return _pdfParserLoadPromise;
+  _pdfParserLoadPromise = new Promise((resolve, reject) => {
+    const loadScript = (src) => new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = res;
+      s.onerror = () => rej(new Error('Failed to load ' + src));
+      document.head.appendChild(s);
+    });
+    (async () => {
+      try {
+        if (!window.pdfjsLib) {
+          await loadScript('https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js');
+          if (window.pdfjsLib) {
+            window.pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+          }
+        }
+        if (!window.IGDTUW_PDF_PARSER) {
+          await loadScript('/js/pdf_timetable_parser.js');
+        }
+        resolve();
+      } catch (err) {
+        _pdfParserLoadPromise = null;
+        reject(err);
+      }
+    })();
+  });
+  return _pdfParserLoadPromise;
+}
+
+function renderSkeletonCards(count = 6) {
+  return Array.from({ length: count }).map(() => `
+    <div class="skeleton-card space-y-3">
+      <div class="flex items-center gap-3">
+        <div class="skeleton w-10 h-10 rounded-xl shrink-0"></div>
+        <div class="flex-1 space-y-2">
+          <div class="skeleton skeleton-line w-2/3"></div>
+          <div class="skeleton skeleton-line w-1/2"></div>
+        </div>
+      </div>
+      <div class="skeleton skeleton-line w-full"></div>
+    </div>
+  `).join('');
+}
+
+function renderSkeletonRows(rows = 5, cols = 6) {
+  return Array.from({ length: rows }).map(() => `
+    <tr>
+      ${Array.from({ length: cols }).map(() => `<td class="p-3"><div class="skeleton skeleton-line w-full"></div></td>`).join('')}
+    </tr>
+  `).join('');
+}
+
+function renderPaginationControls(containerId, page, totalPages, totalItems, onPageChange) {
+  const el = document.getElementById(containerId);
+  if (!el) return;
+  if (totalPages <= 1) {
+    el.innerHTML = totalItems > 0 ? `<span class="text-[11px] text-slate-500">Showing ${totalItems} item(s)</span>` : '';
+    return;
+  }
+  el.innerHTML = `
+    <span class="text-[11px] text-slate-500 tabular-nums">Page ${page} of ${totalPages} (${totalItems} total)</span>
+    <div class="flex items-center gap-1.5">
+      <button type="button" ${page <= 1 ? 'disabled' : ''} data-page="${page - 1}" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold disabled:opacity-40 hover:bg-slate-50 cursor-pointer">&larr; Prev</button>
+      <button type="button" ${page >= totalPages ? 'disabled' : ''} data-page="${page + 1}" class="px-2.5 py-1 rounded-lg border border-slate-200 bg-white text-xs font-semibold disabled:opacity-40 hover:bg-slate-50 cursor-pointer">Next &rarr;</button>
+    </div>
+  `;
+  el.querySelectorAll('button[data-page]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const next = Number(btn.getAttribute('data-page'));
+      if (next >= 1 && next <= totalPages) onPageChange(next);
+    });
+  });
+}
+
 // Screen Navigation
 function navigateTo(screenId) {
   // Auto-close mobile sidebar drawer on navigation
@@ -213,8 +301,10 @@ function navigateTo(screenId) {
 
   const target = document.getElementById('screen-' + screenId);
   if (target) {
-    target.classList.remove('hidden');
+    target.classList.remove('hidden', 'screen-enter');
     target.style.display = '';
+    void target.offsetWidth;
+    target.classList.add('screen-enter');
   }
 
   // Sidebar & Header visibility: Hide entirely on login screen, show on authenticated screens
@@ -712,21 +802,36 @@ async function addTimetableEntry(e) {
     type
   };
 
+  const prevEntries = [...currentTimetableEntries];
   currentTimetableEntries = [...currentTimetableEntries, newEntry];
-  await API.saveTimetableEntries(currentTimetableEntries);
   if (document.getElementById('tt-add-course')) document.getElementById('tt-add-course').value = '';
   if (document.getElementById('tt-add-room')) document.getElementById('tt-add-room').value = '';
   await renderTimetableScreen();
+
+  try {
+    await API.saveTimetableEntries(currentTimetableEntries);
+  } catch (err) {
+    currentTimetableEntries = prevEntries;
+    await renderTimetableScreen();
+    alert('Failed to save timetable entry: ' + (err.message || 'Unknown error'));
+  }
 }
 
 async function removeTimetableEntry(idx) {
   if (idx < 0 || idx >= currentTimetableEntries.length) return;
+  const prevEntries = [...currentTimetableEntries];
   currentTimetableEntries.splice(idx, 1);
   if (currentTimetableEntries.length === 0) {
     saveTimetableFileMeta(null);
   }
-  await API.saveTimetableEntries(currentTimetableEntries);
   await renderTimetableScreen();
+  try {
+    await API.saveTimetableEntries(currentTimetableEntries);
+  } catch (err) {
+    currentTimetableEntries = prevEntries;
+    await renderTimetableScreen();
+    alert('Failed to remove timetable entry: ' + (err.message || 'Unknown error'));
+  }
 }
 
 async function handleTimetableFileUpload(inputElement) {
@@ -796,12 +901,13 @@ async function processTimetableFile(file) {
     }
 
     if (file.name.toLowerCase().endsWith('.pdf')) {
+      if (statusEl) {
+        statusEl.innerHTML = `<span class="text-[#39513E] font-bold flex items-center gap-1.5"><span class="animate-spin">⏳</span> Loading PDF engine &amp; parsing ${file.name}...</span>`;
+        statusEl.classList.remove('hidden');
+      }
+      await ensurePdfParserLoaded();
       if (!window.IGDTUW_PDF_PARSER) {
         throw new Error('PDF parser module not loaded. Please refresh and try again.');
-      }
-      if (statusEl) {
-        statusEl.innerHTML = `<span class="text-[#39513E] font-bold flex items-center gap-1.5"><span class="animate-spin">⏳</span> Parsing IGDTUW PDF timetable (${file.name}) and matching faculty...</span>`;
-        statusEl.classList.remove('hidden');
       }
 
       const [extracted, staffRes] = await Promise.all([
@@ -1559,41 +1665,93 @@ async function finalizeAndScheduleMeeting() {
   }
 }
 
-// 4. Staff Directory
-async function renderStaffDirectory() {
-  const data = await API.getStaff();
+// 4. Staff Directory (with Skeleton Loader, Debounced Search & Pagination)
+let _staffPage = 1;
+let _staffSearchQuery = '';
+let _staffSearchWired = false;
+let _staffListCache = [];
+
+function drawStaffDirectoryPage() {
   const container = document.getElementById('staff-grid-container');
   if (!container) return;
 
+  const q = _staffSearchQuery.trim().toLowerCase();
+  const filtered = _staffListCache.filter(u => {
+    if (!q) return true;
+    return (
+      (u.name || '').toLowerCase().includes(q) ||
+      (u.email || '').toLowerCase().includes(q) ||
+      (u.department || '').toLowerCase().includes(q) ||
+      (u.designation || '').toLowerCase().includes(q)
+    );
+  });
+
+  const pageSize = 9;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if (_staffPage > totalPages) _staffPage = totalPages;
+  const start = (_staffPage - 1) * pageSize;
+  const pageItems = filtered.slice(start, start + pageSize);
+
+  if (pageItems.length === 0) {
+    container.innerHTML = `<div class="col-span-full text-center py-8 text-xs text-slate-500 bg-white rounded-2xl border border-slate-200">No matching faculty members found.</div>`;
+  } else {
+    container.innerHTML = pageItems.map(u => `
+      <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3 hover:border-indigo-300 transition">
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-slate-800 text-white font-bold flex items-center justify-center text-xs sm:text-sm shrink-0">
+            ${(u.name || 'U').split(' ').map(n => n[0]).join('').substring(0, 2)}
+          </div>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-1">
+              <h3 class="text-xs font-bold text-slate-900 truncate">${u.name}</h3>
+              <span class="badge-available px-2 py-0.5 rounded text-[10px] font-bold shrink-0">${u.status_label || 'Available'}</span>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">${u.designation || 'Faculty'}</p>
+            <p class="text-[10px] text-slate-400 font-mono-code truncate">${u.email}</p>
+          </div>
+        </div>
+        <div class="text-xs text-slate-500 border-t border-slate-100 pt-2 flex items-center justify-between">
+          <span>G-Cal: <strong class="text-emerald-600">Synced ✓</strong></span>
+          <button onclick="navigateTo('create-meeting')" class="text-indigo-600 font-bold hover:underline cursor-pointer">+ Schedule &rarr;</button>
+        </div>
+      </div>
+    `).join('');
+  }
+
+  renderPaginationControls('staff-pagination', _staffPage, totalPages, filtered.length, (nextPage) => {
+    _staffPage = nextPage;
+    drawStaffDirectoryPage();
+  });
+}
+
+async function renderStaffDirectory() {
+  const container = document.getElementById('staff-grid-container');
+  if (!container) return;
+
+  if (!_staffSearchWired) {
+    const input = document.getElementById('staff-search-input');
+    if (input) {
+      input.addEventListener('input', debounce((e) => {
+        _staffSearchQuery = e.target.value || '';
+        _staffPage = 1;
+        drawStaffDirectoryPage();
+      }, 250));
+      _staffSearchWired = true;
+    }
+  }
+
+  container.innerHTML = renderSkeletonCards(6);
+  const data = await API.getStaff();
+
   // Filter: Never expose other administrators to the logged in user or admin
-  const visibleStaff = (data.users || []).filter(u => {
+  _staffListCache = (data.users || []).filter(u => {
     if (u.role === 'admin' && currentUser && u.id !== currentUser.id) {
       return false;
     }
     return true;
   });
 
-  container.innerHTML = visibleStaff.map(u => `
-    <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-3 hover:border-indigo-300 transition">
-      <div class="flex items-start gap-3">
-        <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-slate-800 text-white font-bold flex items-center justify-center text-xs sm:text-sm shrink-0">
-          ${u.name.split(' ').map(n=>n[0]).join('').substring(0,2)}
-        </div>
-        <div class="flex-1 min-w-0">
-          <div class="flex items-center justify-between gap-1">
-            <h3 class="text-xs font-bold text-slate-900 truncate">${u.name}</h3>
-            <span class="badge-available px-2 py-0.5 rounded text-[10px] font-bold shrink-0">${u.status_label || 'Available'}</span>
-          </div>
-          <p class="text-[11px] text-slate-500 truncate">${u.designation || 'Faculty'}</p>
-          <p class="text-[10px] text-slate-400 font-mono-code truncate">${u.email}</p>
-        </div>
-      </div>
-      <div class="text-xs text-slate-500 border-t border-slate-100 pt-2 flex items-center justify-between">
-        <span>G-Cal: <strong class="text-emerald-600">Synced ✓</strong></span>
-        <button onclick="navigateTo('create-meeting')" class="text-indigo-600 font-bold hover:underline">+ Schedule &rarr;</button>
-      </div>
-    </div>
-  `).join('');
+  drawStaffDirectoryPage();
 }
 
 // 5. MoM Hub & Official Minutes of Meeting System
@@ -2026,39 +2184,45 @@ function syncMeetingNumber(val) {
   });
 }
 
-// Approve and Digitally Sign Current MoM
+// Approve and Digitally Sign Current MoM (Optimistic UI)
 async function saveAndApproveCurrentMoM() {
   if (!currentMoMMeeting) return;
 
   const globalNumInput = document.getElementById('mom-global-meeting-num');
   const mtgNum = (globalNumInput ? globalNumInput.value.trim() : '') || '27th';
+  const prevStatus = currentMoMMeeting.momStatus;
+  const deliberations = Array.from(document.querySelectorAll('.mom-deliberation-box')).map(el => el.innerText.trim());
+  const targetMeeting = currentMoMMeeting;
+
+  // Optimistic UI update
+  targetMeeting.momStatus = 'Approved & Signed';
+  navigateTo('mom');
+  renderMoMScreen();
 
   try {
-    currentMoMMeeting.momStatus = 'Approved & Signed';
     if (API.approveMoM) {
-      await API.approveMoM(currentMoMMeeting.id);
+      await API.approveMoM(targetMeeting.id);
     }
     if (API.saveMoMRecord) {
-      const deliberations = Array.from(document.querySelectorAll('.mom-deliberation-box')).map(el => el.innerText.trim());
       await API.saveMoMRecord({
-        id: 'mom_' + currentMoMMeeting.id,
-        meetingId: currentMoMMeeting.id,
+        id: 'mom_' + targetMeeting.id,
+        meetingId: targetMeeting.id,
         meetingNumber: mtgNum,
-        title: currentMoMMeeting.title,
-        date: currentMoMMeeting.date || '',
-        time: currentMoMMeeting.start_time || '',
+        title: targetMeeting.title,
+        date: targetMeeting.date || '',
+        time: targetMeeting.start_time || '',
         status: 'Approved & Signed',
-        author: currentUser ? currentUser.name : (currentMoMMeeting.organizerName || ''),
+        author: currentUser ? currentUser.name : (targetMeeting.organizerName || ''),
         attendees: currentAttendanceRecords || [],
         deliberations
       });
     }
-    alert(`✓ Success! The Minutes of the ${mtgNum} Meeting of ${currentMoMMeeting.title} have been approved and digitally archived.`);
-    navigateTo('mom');
     await renderMoMScreen();
+    alert(`✓ Success! The Minutes of the ${mtgNum} Meeting of ${targetMeeting.title} have been approved and digitally archived.`);
   } catch (err) {
-    alert(`✓ Minutes of the ${mtgNum} Meeting approved and digitally saved.`);
-    navigateTo('mom');
+    targetMeeting.momStatus = prevStatus;
+    await renderMoMScreen();
+    alert('Failed to sync MoM approval: ' + (err.message || 'Unknown error'));
   }
 }
 
@@ -2566,59 +2730,111 @@ async function renderAdminScreen() {
   }
 }
 
-// 8. Meetings List
-async function renderMeetingsList() {
-  const data = await API.getMeetings();
+// 8. Meetings List (with Skeleton Loader, Debounced Search & Pagination)
+let _meetingsPage = 1;
+let _meetingsSearchQuery = '';
+let _meetingsSearchWired = false;
+let _meetingsListCache = [];
+
+function drawMeetingsListPage() {
   const tbody = document.getElementById('my-meetings-tbody');
   if (!tbody) return;
 
-  tbody.innerHTML = data.meetings.map(m => {
-    const isApproved = (m.momStatus || '').toLowerCase().includes('approved') || (m.momStatus || '').toLowerCase().includes('signed');
-    const badgeClass = isApproved 
-      ? 'bg-[#F2F0EC] text-[#24332C] border border-[#A99077] font-bold' 
-      : 'bg-amber-50 text-amber-700 border border-amber-200 font-semibold';
+  const q = _meetingsSearchQuery.trim().toLowerCase();
+  const filtered = _meetingsListCache.filter(m => {
+    if (!q) return true;
+    return (
+      (m.title || '').toLowerCase().includes(q) ||
+      (m.description || '').toLowerCase().includes(q) ||
+      (m.location || '').toLowerCase().includes(q) ||
+      (m.date || '').toLowerCase().includes(q)
+    );
+  });
 
-    const facultyCount = (m.participants || []).length;
-    const extCount = (m.externalParticipants || []).length;
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+  if (_meetingsPage > totalPages) _meetingsPage = totalPages;
+  const start = (_meetingsPage - 1) * pageSize;
+  const pageItems = filtered.slice(start, start + pageSize);
 
-    return `
-    <tr class="hover:bg-slate-50/60">
-      <td class="p-3">
-        <span class="font-bold text-slate-900 block">${m.title}</span>
-        <span class="text-[11px] text-slate-400">${m.description || ''}</span>
-      </td>
-      <td class="p-3">
-        <span class="font-bold text-[#39513E] block">${m.date}, ${m.start_time}</span>
-        <span class="text-[10px] text-slate-400">${m.duration_minutes || 60} mins</span>
-      </td>
-      <td class="p-3">
-        <span class="text-slate-800 font-medium">${facultyCount} Faculty${extCount > 0 ? ` + ${extCount} Ext` : ''}</span>
-        <span class="block text-[10px] text-[#39513E]">Invited</span>
-      </td>
-      <td class="p-3">
-        <span class="px-2 py-0.5 rounded bg-[#F2F0EC] text-[#24332C] font-semibold text-[10px] border border-[#A99077]">${m.location || 'Senate Room'}</span>
-      </td>
-      <td class="p-3">
-        <span class="px-2 py-0.5 rounded ${badgeClass} text-[10px]">${(m.momStatus || 'Scheduled').toUpperCase()}</span>
-      </td>
-      <td class="p-3 text-right">
-        <div class="flex items-center justify-end gap-1.5">
-          <button onclick="openMeetingAttendanceModal('${m.id}')" class="px-2.5 py-1 text-[11px] font-bold text-[#24332C] bg-[#F2F0EC] hover:bg-[#A99077]/40 rounded-lg transition border border-[#A99077] cursor-pointer" title="Record Attendance">
-            📋 Attendance
-          </button>
-          <button onclick="openMoMEditorForMeeting('${m.id}')" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#39513E] hover:bg-[#24332C] rounded-lg transition cursor-pointer" title="Open Official MoM Document">
-            📝 MoM Draft
-          </button>
-          ${(m.googleMeetLink && m.googleMeetLink.trim()) ? `
-            <a href="${m.googleMeetLink.trim()}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#39513E] hover:bg-[#24332C] rounded-lg transition cursor-pointer" title="Join Google Meet">
-              🎥 Join Meet
-            </a>
-          ` : ''}
-        </div>
-      </td>
-    </tr>
-  `;
-  }).join('');
+  if (pageItems.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-xs text-slate-500">No meetings found.</td></tr>`;
+  } else {
+    tbody.innerHTML = pageItems.map(m => {
+      const isApproved = (m.momStatus || '').toLowerCase().includes('approved') || (m.momStatus || '').toLowerCase().includes('signed');
+      const badgeClass = isApproved 
+        ? 'bg-[#F2F0EC] text-[#24332C] border border-[#A99077] font-bold' 
+        : 'bg-amber-50 text-amber-700 border border-amber-200 font-semibold';
+
+      const facultyCount = (m.participants || []).length;
+      const extCount = (m.externalParticipants || []).length;
+
+      return `
+      <tr class="hover:bg-slate-50/60">
+        <td class="p-3">
+          <span class="font-bold text-slate-900 block">${m.title}</span>
+          <span class="text-[11px] text-slate-400">${m.description || ''}</span>
+        </td>
+        <td class="p-3">
+          <span class="font-bold text-[#39513E] block tabular-nums">${m.date}, ${m.start_time}</span>
+          <span class="text-[10px] text-slate-400">${m.duration_minutes || 60} mins</span>
+        </td>
+        <td class="p-3">
+          <span class="text-slate-800 font-medium">${facultyCount} Faculty${extCount > 0 ? ` + ${extCount} Ext` : ''}</span>
+          <span class="block text-[10px] text-[#39513E]">Invited</span>
+        </td>
+        <td class="p-3">
+          <span class="px-2 py-0.5 rounded bg-[#F2F0EC] text-[#24332C] font-semibold text-[10px] border border-[#A99077]">${m.location || 'Senate Room'}</span>
+        </td>
+        <td class="p-3">
+          <span class="px-2 py-0.5 rounded ${badgeClass} text-[10px]">${(m.momStatus || 'Scheduled').toUpperCase()}</span>
+        </td>
+        <td class="p-3 text-right">
+          <div class="flex items-center justify-end gap-1.5">
+            <button onclick="openMeetingAttendanceModal('${m.id}')" class="px-2.5 py-1 text-[11px] font-bold text-[#24332C] bg-[#F2F0EC] hover:bg-[#A99077]/40 rounded-lg transition border border-[#A99077] cursor-pointer" title="Record Attendance">
+              📋 Attendance
+            </button>
+            <button onclick="openMoMEditorForMeeting('${m.id}')" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#39513E] hover:bg-[#24332C] rounded-lg transition cursor-pointer" title="Open Official MoM Document">
+              📝 MoM Draft
+            </button>
+            ${(m.googleMeetLink && m.googleMeetLink.trim()) ? `
+              <a href="${m.googleMeetLink.trim()}" target="_blank" rel="noopener noreferrer" class="px-2.5 py-1 text-[11px] font-bold text-white bg-[#39513E] hover:bg-[#24332C] rounded-lg transition cursor-pointer" title="Join Google Meet">
+                🎥 Join Meet
+              </a>
+            ` : ''}
+          </div>
+        </td>
+      </tr>
+    `;
+    }).join('');
+  }
+
+  renderPaginationControls('meetings-pagination', _meetingsPage, totalPages, filtered.length, (nextPage) => {
+    _meetingsPage = nextPage;
+    drawMeetingsListPage();
+  });
+}
+
+async function renderMeetingsList() {
+  const tbody = document.getElementById('my-meetings-tbody');
+  if (!tbody) return;
+
+  if (!_meetingsSearchWired) {
+    const input = document.getElementById('meetings-search-input');
+    if (input) {
+      input.addEventListener('input', debounce((e) => {
+        _meetingsSearchQuery = e.target.value || '';
+        _meetingsPage = 1;
+        drawMeetingsListPage();
+      }, 250));
+      _meetingsSearchWired = true;
+    }
+  }
+
+  tbody.innerHTML = renderSkeletonRows(4, 6);
+  const data = await API.getMeetings();
+  _meetingsListCache = data.meetings || [];
+  drawMeetingsListPage();
 }
 
 // Onboarding Modal Submission
@@ -2741,13 +2957,20 @@ async function saveAdminMemberRole() {
   const roleSelect = document.getElementById('admin-member-role');
   if (!roleSelect) return;
   const newRole = roleSelect.value;
+  const targetMember = currentAdminMember;
+  const prevRole = targetMember.role;
+
+  // Optimistic UI update
+  targetMember.role = newRole;
+  closeAdminMemberModal();
+  renderSettingsScreen();
+
   try {
-    await API.updateMemberRole(currentAdminMember.id, newRole);
-    currentAdminMember.role = newRole;
-    alert(`✓ Updated ${currentAdminMember.name}'s role to ${newRole.toUpperCase()}.`);
-    closeAdminMemberModal();
-    await renderSettingsScreen();
+    await API.updateMemberRole(targetMember.id, newRole);
+    alert(`✓ Updated ${targetMember.name}'s role to ${newRole.toUpperCase()}.`);
   } catch (err) {
+    targetMember.role = prevRole;
+    await renderSettingsScreen();
     alert('Failed to update role: ' + err.message);
   }
 }

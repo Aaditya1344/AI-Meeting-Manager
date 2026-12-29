@@ -1,6 +1,7 @@
 import webpush from "web-push";
 import { createClient } from "@supabase/supabase-js";
 import { jwtVerify } from "jose";
+import { checkRateLimit, cacheDel, sendJson } from "./_lib/security.js";
 
 function getSupabase() {
   const url = process.env.SUPABASE_URL || process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -45,6 +46,9 @@ export default async function handler(req, res) {
 
   const authEmail = session.email.toLowerCase();
   const userId = "usr_" + authEmail.replace(/[^a-z0-9]/gi, "_");
+
+  const allowedByRate = await checkRateLimit(req, res, { scope: "push", userId, max: 30, windowSeconds: 60 });
+  if (!allowedByRate) return;
 
   try {
     if (action === "subscribe") {
@@ -91,6 +95,7 @@ export default async function handler(req, res) {
         is_read: false
       }));
       await supabase.from("notifications").insert(notifRows);
+      await cacheDel(targetIds.map(rid => `cache:notifications:${rid}`));
 
       const { data: subs, error: subErr } = await supabase
         .from("push_subscriptions")

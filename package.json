@@ -25,6 +25,8 @@
     "@capacitor/core": "^9.2.1",
     "@capacitor/local-notifications": "^9.0.1",
     "@supabase/supabase-js": "^2.120.0",
+    "@upstash/redis": "^1.41.1",
+    "argon2": "^0.45.3",
     "cors": "^2.8.5",
     "dotenv": "^16.4.5",
     "express": "^4.19.2",

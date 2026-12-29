@@ -1,11 +1,14 @@
 import { OAuth2Client } from "google-auth-library";
 import { SignJWT } from "jose";
 import { createClient } from "@supabase/supabase-js";
+import { checkRateLimit, buildSessionCookie, cacheDel } from "../_lib/security.js";
 
 const client = new OAuth2Client();
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
+  const allowedByRate = await checkRateLimit(req, res, { scope: "auth_google", max: 20, windowSeconds: 60 });
+  if (!allowedByRate) return;
   try {
     const ticket = await client.verifyIdToken({
       idToken: req.body.credential,
@@ -52,6 +55,7 @@ export default async function handler(req, res) {
             status_label: "Available"
           });
           if (insErr) console.error("Supabase insert user error:", insErr.message);
+          else await cacheDel("cache:staff");
         } else {
           await supabase.from("users").update({ updated_at: new Date().toISOString() }).eq("email", email);
         }
@@ -60,16 +64,13 @@ export default async function handler(req, res) {
       }
     }
 
-    // 30-day persistent session until user explicitly logs out
+    // 30-day persistent HttpOnly, Secure, SameSite=Lax cookie until explicit logout
     const session = await new SignJWT({ email, name: p.name || "", picture: p.picture || "" })
       .setProtectedHeader({ alg: "HS256" })
       .setExpirationTime("30d")
       .sign(new TextEncoder().encode(process.env.SESSION_SECRET));
 
-    const isHttps = req.headers["x-forwarded-proto"] === "https" || Boolean(process.env.VERCEL);
-    const secureFlag = isHttps ? " Secure;" : "";
-    res.setHeader("Set-Cookie",
-      `session=${session}; HttpOnly;${secureFlag} SameSite=Lax; Path=/; Max-Age=2592000`);
+    res.setHeader("Set-Cookie", buildSessionCookie(session, 2592000, req));
     res.json({ email, name: p.name, picture: p.picture });
   } catch {
     res.status(401).json({ error: "Invalid token" });
