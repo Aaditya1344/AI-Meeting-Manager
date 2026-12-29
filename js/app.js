@@ -2430,6 +2430,7 @@ function initMeetingAttendanceWatchdog() {
 }
 
 async function checkMeetingStartTimeForAttendance() {
+  if (!currentUser) return;
   try {
     const data = await API.getMeetings();
     const meetings = data.meetings || [];

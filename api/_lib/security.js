@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis";
-import argon2 from "argon2";
+import crypto from "node:crypto";
 import zlib from "node:zlib";
 
 // In-memory fallback stores when UPSTASH_REDIS_REST_URL / TOKEN are not set
@@ -117,19 +117,36 @@ function incrementMemoryRateLimit(key, windowSeconds) {
   return existing.count;
 }
 
-// 3. Argon2id Password / Secret Hashing
+// 3. Argon2id Password / Secret Hashing (dynamic import with scrypt fallback on serverless)
 export async function hashWithArgon2id(plainText) {
-  return argon2.hash(String(plainText || ""), {
-    type: argon2.argon2id,
-    memoryCost: 19456,
-    timeCost: 2,
-    parallelism: 1
-  });
+  const input = String(plainText || "");
+  try {
+    const { default: argon2 } = await import("argon2");
+    return await argon2.hash(input, {
+      type: argon2.argon2id,
+      memoryCost: 19456,
+      timeCost: 2,
+      parallelism: 1
+    });
+  } catch {
+    const salt = crypto.randomBytes(16).toString("hex");
+    const derived = crypto.scryptSync(input, salt, 64).toString("hex");
+    return `$scrypt$${salt}$${derived}`;
+  }
 }
 
 export async function verifyWithArgon2id(hash, plainText) {
+  const h = String(hash || "");
+  const input = String(plainText || "");
+  if (h.startsWith("$scrypt$")) {
+    const [, , salt, expected] = h.split("$");
+    if (!salt || !expected) return false;
+    const derived = crypto.scryptSync(input, salt, 64).toString("hex");
+    return crypto.timingSafeEqual(Buffer.from(derived, "hex"), Buffer.from(expected, "hex"));
+  }
   try {
-    return await argon2.verify(String(hash || ""), String(plainText || ""));
+    const { default: argon2 } = await import("argon2");
+    return await argon2.verify(h, input);
   } catch {
     return false;
   }
