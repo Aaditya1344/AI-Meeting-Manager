@@ -1743,13 +1743,8 @@ async function renderStaffDirectory() {
   container.innerHTML = renderSkeletonCards(6);
   const data = await API.getStaff();
 
-  // Filter: Never expose other administrators to the logged in user or admin
-  _staffListCache = (data.users || []).filter(u => {
-    if (u.role === 'admin' && currentUser && u.id !== currentUser.id) {
-      return false;
-    }
-    return true;
-  });
+  // Admins can view all registered staff members, including other admins
+  _staffListCache = data.users || [];
 
   drawStaffDirectoryPage();
 }
