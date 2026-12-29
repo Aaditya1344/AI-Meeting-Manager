@@ -7,12 +7,24 @@ const memoryCache = new Map();
 const memoryRateLimits = new Map();
 
 let redisClient = null;
+let redisInitFailed = false;
 function getRedis() {
-  if (redisClient) return redisClient;
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  if (url && token) {
-    redisClient = new Redis({ url, token });
+  if (redisClient || redisInitFailed) return redisClient;
+  const rawUrl = (process.env.UPSTASH_REDIS_REST_URL || "").trim().replace(/^["']|["']$/g, "");
+  const rawToken = (process.env.UPSTASH_REDIS_REST_TOKEN || "").trim().replace(/^["']|["']$/g, "");
+  if (!rawUrl || !rawToken || !rawUrl.startsWith("https://")) {
+    if (rawUrl && !rawUrl.startsWith("https://")) {
+      console.warn("Invalid UPSTASH_REDIS_REST_URL (must start with https://); using in-memory fallback.");
+      redisInitFailed = true;
+    }
+    return null;
+  }
+  try {
+    redisClient = new Redis({ url: rawUrl, token: rawToken });
+  } catch (err) {
+    console.warn("Redis init failed, using in-memory fallback:", err && err.message);
+    redisInitFailed = true;
+    redisClient = null;
   }
   return redisClient;
 }

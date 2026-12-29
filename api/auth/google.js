@@ -7,9 +7,9 @@ const client = new OAuth2Client();
 
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).end();
-  const allowedByRate = await checkRateLimit(req, res, { scope: "auth_google", max: 20, windowSeconds: 60 });
-  if (!allowedByRate) return;
   try {
+    const allowedByRate = await checkRateLimit(req, res, { scope: "auth_google", max: 20, windowSeconds: 60 });
+    if (!allowedByRate) return;
     const ticket = await client.verifyIdToken({
       idToken: req.body.credential,
       audience: process.env.GOOGLE_CLIENT_ID,
@@ -21,6 +21,7 @@ export default async function handler(req, res) {
     const allowedDomain = (process.env.ALLOWED_DOMAIN || "igdtuw.ac.in").trim().toLowerCase();
     const allowed = p.email_verified && (
       (p.hd && p.hd.toLowerCase() === allowedDomain) ||
+      email.endsWith("@" + allowedDomain) ||
       exceptionList.includes(email)
     );
     if (!allowed) return res.status(403).json({ error: "Not allowed: " + email });
